@@ -1,0 +1,1941 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>*,*::before,*::after{box-sizing:border-box}body{margin:0}</style></head><body>
+<title>見たい映画リスト</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: sticky bar with area switch + tabs over one 940px column; poster rows for films, plans as a day bar plus a stub-style timeline. */
+:root{
+  --bg:#f2f3f6; --surface:#ffffff; --surface-2:#e7e9ef; --surface-3:#dde0e8;
+  --line:#d5d9e2; --line-strong:#b9bfcd;
+  --fg:#14161c; --fg-dim:#5a6273; --fg-faint:#848c9c;
+  --accent:#9e1b36; --accent-soft:#f6e3e7; --accent-fg:#ffffff;
+  --gold:#8f6613; --good:#1f7a4d; --warn:#9c5600;
+  --chip-fg:#ffffff;
+  --s1:#b5324c; --s2:#1f6f8b; --s3:#654bb0; --s4:#2e7d4f; --s5:#9b6318; --s6:#45577e;
+  --shadow:0 1px 2px rgba(20,22,28,.06), 0 6px 18px rgba(20,22,28,.05);
+  --font-ui:"Zen Kaku Gothic New",system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  --font-num:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0f1116; --surface:#171a21; --surface-2:#1f232c; --surface-3:#272c37;
+  --line:#2b303b; --line-strong:#3a4150;
+  --fg:#eceef3; --fg-dim:#9aa3b2; --fg-faint:#767f8f;
+  --accent:#e2536f; --accent-soft:#2b1820; --accent-fg:#1a0208;
+  --gold:#e0b256; --good:#4fc48a; --warn:#e0a257;
+  --chip-fg:#10131a;
+  --s1:#e2536f; --s2:#4fb3d9; --s3:#a98bf0; --s4:#4fc48a; --s5:#d9a04a; --s6:#8ea4d2;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0f1116; --surface:#171a21; --surface-2:#1f232c; --surface-3:#272c37;
+  --line:#2b303b; --line-strong:#3a4150;
+  --fg:#eceef3; --fg-dim:#9aa3b2; --fg-faint:#767f8f;
+  --accent:#e2536f; --accent-soft:#2b1820; --accent-fg:#1a0208;
+  --gold:#e0b256; --good:#4fc48a; --warn:#e0a257;
+  --chip-fg:#10131a;
+  --s1:#e2536f; --s2:#4fb3d9; --s3:#a98bf0; --s4:#4fc48a; --s5:#d9a04a; --s6:#8ea4d2;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);line-height:1.6;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--surface)}
+h1,h2,h3{text-wrap:balance;margin:0;font-weight:700;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 0}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.brand h1{font-size:1.15rem}
+.areapick{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--fg-dim)}
+.areapick select{padding:4px 8px;font-size:.84rem}
+.tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;color:var(--fg-dim);font-weight:500;font-size:.9rem;cursor:pointer;white-space:nowrap;border-radius:6px 6px 0 0}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--fg);background:var(--surface-2)}
+.tab .cnt{font-family:var(--font-num);font-size:.76rem;color:var(--fg-faint);margin-left:4px}
+main{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 72px}
+section{display:flex;flex-direction:column;gap:14px}
+.lead{color:var(--fg-dim);font-size:.86rem;max-width:62ch;margin:0}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line-strong);background:var(--surface);color:var(--fg);border-radius:8px;padding:7px 13px;font-size:.86rem;font-weight:500;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:none;color:var(--fg-dim);padding:5px 8px}
+.btn.ghost:hover{background:var(--surface-2);color:var(--fg)}
+.btn.big{padding:11px 20px;font-size:.95rem}
+.btn.sm{padding:3px 9px;font-size:.76rem}
+:is(button,input,select,textarea,a,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=time],input[type=number],input[type=date],select,textarea{background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;padding:6px 9px;font-size:.88rem;max-width:100%}
+textarea{width:100%;min-height:140px;font-family:var(--font-num);font-size:.78rem;line-height:1.5;resize:vertical}
+label.fld{display:flex;flex-direction:column;gap:4px;font-size:.76rem;color:var(--fg-dim);font-weight:500}
+.eyebrow{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-faint);font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-strong);border-radius:999px;padding:1px 8px;font-size:.72rem;color:var(--fg-dim);background:var(--surface);white-space:nowrap}
+.badge.sample{border-color:var(--gold);color:var(--gold)}
+.badge.fmt{border-style:dashed}
+.badge.soon{border-color:var(--accent);color:var(--accent)}
+.note{font-size:.78rem;color:var(--fg-faint)}
+.empty{border:1px dashed var(--line-strong);border-radius:var(--r);padding:22px 16px;text-align:center;color:var(--fg-dim);font-size:.88rem;display:flex;flex-direction:column;gap:12px;align-items:center}
+.stub{border:0;border-top:1px dashed var(--line-strong);margin:12px 0 0}
+
+.th-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.th-name{font-weight:700;font-size:1rem}
+.th-meta{font-size:.78rem;color:var(--fg-dim)}
+.swatch{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.thlinks{gap:6px;margin-top:8px}
+.thlink{color:inherit;text-decoration:none;border-bottom:1px dotted var(--line-strong)}
+.thlink:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.thlink .ext{font-size:.72em;margin-left:2px;color:var(--fg-faint)}
+.badge.thbadge{text-decoration:none}
+.badge.thbadge:hover{color:var(--fg)}
+.throw{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:9px 14px;border-bottom:1px solid var(--line)}
+.throw:last-child{border-bottom:0}
+.throw .t{font-size:.9rem;font-weight:500;display:flex;align-items:center;gap:7px}
+.throw .s{font-size:.72rem;color:var(--fg-faint);margin-top:2px}
+.throw .thlinks{margin-top:0}
+.steps{margin:0;padding-left:1.3em;font-size:.84rem;color:var(--fg-dim);display:flex;flex-direction:column;gap:3px}
+.steps b{color:var(--fg);font-weight:500}
+.matrix{display:flex;flex-direction:column;gap:8px}
+.matrix-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:.83rem}
+.matrix-row input{width:72px;text-align:right}
+
+.segbar{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:3px;align-self:flex-start;flex-wrap:wrap}
+.seg{appearance:none;border:0;background:none;padding:5px 12px;border-radius:7px;font-size:.84rem;font-weight:500;color:var(--fg-dim);cursor:pointer;white-space:nowrap}
+.seg[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.filmbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filmbar input[type=text]{flex:1 1 180px;min-width:0}
+.filmlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.film{display:grid;grid-template-columns:46px 1fr auto;gap:11px;align-items:start;padding:10px 12px;border-bottom:1px solid var(--line)}
+.film:last-child{border-bottom:0}
+.film.on{background:var(--accent-soft)}
+.poster{width:46px;aspect-ratio:46/66;border-radius:4px;background:var(--surface-3);object-fit:cover;display:block}
+.film-t{font-weight:500;font-size:.93rem;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.film-m{font-size:.73rem;color:var(--fg-dim);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:3px}
+.film-s{font-size:.75rem;color:var(--fg-faint);margin-top:4px;line-height:1.45}
+.film-act{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.star{appearance:none;background:none;border:1px solid var(--line-strong);border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--fg-faint);font-size:1rem;line-height:1;display:grid;place-items:center}
+.star.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.film select{font-size:.76rem;padding:3px 5px}
+.hidden-count{font-size:.78rem;color:var(--fg-faint);text-align:center;padding:8px;width:100%}
+.datehead{font-size:.76rem;font-weight:700;color:var(--fg-dim);background:var(--surface-2);padding:5px 12px;border-bottom:1px solid var(--line)}
+
+.datechips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{appearance:none;border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:6px 13px;font-size:.84rem;cursor:pointer;font-family:var(--font-num)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chip small{font-size:.78em;opacity:.72;margin-left:4px}
+.chip .swatch{margin-right:5px;vertical-align:1px}
+details.filterbox{padding:10px 14px}
+details.filterbox>summary{cursor:pointer;font-size:.84rem;font-weight:500;color:var(--fg-dim);
+  list-style:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+details.filterbox>summary::-webkit-details-marker{display:none}
+details.filterbox>summary::before{content:"▸";color:var(--accent);font-size:.9em}
+details.filterbox[open]>summary::before{content:"▾"}
+.fsum{font-size:.76rem;color:var(--accent);overflow-wrap:anywhere}
+.fsum.off{color:var(--fg-faint)}
+.fgrid{display:flex;flex-direction:column;gap:11px;margin-top:12px}
+.frow{display:flex;flex-direction:column;gap:6px}
+.flabel{font-size:.7rem;letter-spacing:.1em;color:var(--fg-faint);font-weight:700}
+.hitnote{font-size:.76rem;color:var(--fg-faint);font-family:var(--font-num);margin:2px 0 -4px}
+.frow.fapply{flex-direction:row;align-items:center;gap:8px;margin-top:4px;
+  border-top:1px dashed var(--line-strong);padding-top:11px}
+.frow.fapply .btn.primary{flex:1 1 auto}
+.dirnote{margin-top:8px;display:block}
+.dirlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.dirhit{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  text-align:left;appearance:none;cursor:pointer;background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:var(--r);padding:9px 12px;color:var(--fg)}
+.dirhit:hover{border-color:var(--accent)}
+.dirhit[disabled]{opacity:.5;cursor:default}
+.dirhit .dh{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dirhit .t{font-size:.9rem;font-weight:500;overflow-wrap:anywhere}
+.dirhit .s{font-size:.72rem;color:var(--fg-faint)}
+.dirhit .go{font-size:.76rem;color:var(--accent);white-space:nowrap;font-weight:500}
+.dirhit[disabled] .go{color:var(--fg-faint)}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.cfg.urls{grid-template-columns:1fr;margin-top:10px}
+.cfg.urls input{font-size:.8rem}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.plan.best{border-color:var(--accent)}
+.plan-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.plan-title{font-weight:700;font-size:.95rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plan-stats{font-size:.78rem;color:var(--fg-dim);font-family:var(--font-num)}
+.daybar{position:relative;height:30px;margin:14px 14px 4px;background:var(--surface-3);border-radius:6px;overflow:hidden}
+.daybar .dseg{position:absolute;top:0;bottom:0;border-radius:4px;display:grid;place-items:center;color:var(--chip-fg);font-size:.66rem;font-family:var(--font-num);overflow:hidden;white-space:nowrap}
+.daytick{display:flex;justify-content:space-between;margin:0 14px 12px;font-size:.66rem;color:var(--fg-faint);font-family:var(--font-num)}
+.tl{display:flex;flex-direction:column;padding:0 14px 14px}
+.tl-item{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:8px 0}
+.tl-time{font-family:var(--font-num);font-size:.82rem;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
+.tl-time .to{color:var(--fg-faint)}
+.tl-body{min-width:0;display:flex;flex-direction:column;gap:3px}
+.tl-title{font-weight:500;font-size:.94rem;display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}
+.tl-sub{font-size:.75rem;color:var(--fg-dim);display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.tl-gap{display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--fg-faint);padding:2px 0}
+.tl-gap .bar{width:2px;align-self:stretch;min-height:20px;background:repeating-linear-gradient(to bottom,var(--line-strong) 0 3px,transparent 3px 6px);margin-left:30px}
+.misses{display:flex;flex-direction:column;gap:5px;font-size:.82rem;color:var(--fg-dim)}
+.misses .t{color:var(--fg)}
+.warnbox{border:1px solid var(--warn);border-radius:var(--r);padding:12px 14px;font-size:.85rem;color:var(--fg)}
+/* home */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:12px}
+.hero-date{font-size:1.45rem;font-weight:700;letter-spacing:.02em}
+.hero-sub{font-size:.8rem;color:var(--fg-dim)}
+.hcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.hcard.lead-plan{border-color:var(--accent);box-shadow:var(--shadow)}
+.hcard-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;
+  padding:11px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.hcard-h .t{font-weight:700;font-size:.92rem}
+.hcard-b{padding:13px 14px;display:flex;flex-direction:column;gap:11px}
+.meter{display:block;height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:5px}
+.meter i{display:block;height:100%;background:var(--accent)}
+.gcwrap{padding:11px 14px 3px}
+.gchips{gap:6px}
+.gchips .chip{padding:5px 11px;font-size:.8rem}
+.freshline{font-size:.72rem;margin-top:3px;color:var(--fg-faint)}
+.bigline{font-size:1.12rem;font-weight:700;font-family:var(--font-num);letter-spacing:.01em}
+.strip{display:flex;gap:7px;flex-wrap:wrap}
+.strip img{width:50px;aspect-ratio:50/72;border-radius:4px;object-fit:cover;background:var(--surface-3)}
+.chain{font-size:.82rem;color:var(--fg-dim);line-height:1.6;overflow-wrap:anywhere}
+.chain b{color:var(--fg);font-weight:500}
+.nextrow{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;
+  padding:8px 14px;border-bottom:1px solid var(--line)}
+.nextrow:last-child{border-bottom:0}
+.nextrow img{width:38px;aspect-ratio:38/54;border-radius:3px;object-fit:cover;background:var(--surface-3)}
+.nextrow .t{font-size:.88rem;font-weight:500;overflow-wrap:anywhere;line-height:1.35}
+.nextrow .s{font-size:.72rem;color:var(--fg-dim)}
+.nextrow .when{font-family:var(--font-num);font-size:.84rem;text-align:right;white-space:nowrap}
+.nextrow .when small{display:block;color:var(--fg-faint);font-size:.68rem}
+.soonrow{display:flex;gap:11px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.soonrow:last-child{border-bottom:0}
+.soonrow img{width:34px;aspect-ratio:34/48;border-radius:3px;object-fit:cover;background:var(--surface-3)}
+.soonrow .t{font-size:.86rem;font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere}
+.statusbar{display:flex;gap:8px;flex-wrap:wrap;font-size:.74rem;color:var(--fg-faint);align-items:center}
+/* watched log */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.stat{background:var(--surface);padding:11px 13px}
+.stat .v{font-family:var(--font-num);font-size:1.3rem;font-weight:700;line-height:1.2}
+.stat .k{font-size:.7rem;color:var(--fg-faint);letter-spacing:.06em}
+.logrow{display:grid;grid-template-columns:40px 1fr auto;gap:11px;align-items:start;padding:10px 13px;border-bottom:1px solid var(--line)}
+.logrow:last-child{border-bottom:0}
+.logrow img{width:40px;aspect-ratio:40/57;border-radius:3px;object-fit:cover;background:var(--surface-3)}
+.logrow .t{font-size:.9rem;font-weight:500;overflow-wrap:anywhere;line-height:1.35}
+.logrow .s{font-size:.72rem;color:var(--fg-dim);margin-top:2px}
+.logrow .memo{margin-top:6px;width:100%;font-size:.78rem;padding:4px 7px}
+.stars{display:flex;gap:1px}
+.stars button{appearance:none;border:0;background:none;cursor:pointer;color:var(--line-strong);font-size:1rem;line-height:1;padding:1px 0}
+.stars button.on{color:var(--gold)}
+.logact{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.addform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+details.addbox>summary{cursor:pointer;font-size:.86rem;font-weight:500;color:var(--fg-dim);list-style:none}
+details.addbox>summary::-webkit-details-marker{display:none}
+details.addbox>summary::before{content:"＋ ";color:var(--accent)}
+@media (max-width:460px){
+  .film{grid-template-columns:42px 1fr;row-gap:8px}
+  .film .film-act{grid-column:1/-1;flex-direction:row;justify-content:flex-end;align-items:center}
+  .tl-item{grid-template-columns:1fr;gap:2px}
+  .tl-time{flex-direction:row;gap:6px;align-items:baseline;justify-content:flex-start}
+  .tl-gap .bar{margin-left:4px}
+  .matrix-row{grid-template-columns:1fr auto;row-gap:4px}
+  .matrix-row a{grid-column:2}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="topbar"><div class="topbar-in">
+  <div class="brand">
+    <h1>見たい映画リスト</h1>
+    <div class="areapick" id="areapick"></div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+</div></div>
+
+<main>
+  <section id="view"></section>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------------------------------------------------------- state */
+const LS_KEY="cinema-hashigo-v1";
+const DATA_VERSION=9;
+const PRIO={3:{label:"必見",w:5000},2:{label:"気になる",w:3000},1:{label:"時間が合えば",w:1000}};
+/* 同梱データの映画館は端末をまたいでIDを揃える（移動時間の設定が共有できるように） */
+const BUNDLED=[
+  {id:"b-nijo",      pref:"26", eid:"5009",
+   site:"https://hlo.tohotheater.jp/net/schedule/023/TNPI2000J01.do",
+   eiga:"https://eiga.com/theater/26/260102/5009/"},
+  {id:"b-movix",     pref:"26", eid:"5008",
+   site:"https://www.smt-cinema.com/site/kyoto/index.html",
+   eiga:"https://eiga.com/theater/26/260103/5008/"},
+  {id:"b-tjoy",      pref:"26", eid:"5222",
+   site:"https://tjoy.jp/t-joy_kyoto",
+   eiga:"https://eiga.com/theater/26/260101/5222/"},
+  {id:"b-demachiza", pref:"26", eid:"5125",
+   site:"https://demachiza.com/",
+   eiga:"https://eiga.com/theater/26/260106/5125/"}
+];
+/* 館から館への移動。Googleマップの公共交通機関のルートを2026年11月23日（月）夕方に
+   調べたもので、所要時間は徒歩を含むドアtoドア。アプリ上で変更できます。      */
+const BUNDLED_ROUTES=[
+  ["TOHOシネマズ 二条","MOVIX京都",      20,"地下鉄東西線 二条→京都市役所前 220円"],
+  ["TOHOシネマズ 二条","T・ジョイ京都",  21,"JR山陰線 二条→京都 180円"],
+  ["TOHOシネマズ 二条","出町座",         29,"市バス201 千本三条・朱雀立命館前→ 230円"],
+  ["MOVIX京都",       "T・ジョイ京都",  30,"市バス205 河原町三条→京都駅 230円"],
+  ["MOVIX京都",       "出町座",         16,"市バス205／37 河原町三条→ 230円"],
+  ["T・ジョイ京都",    "出町座",         33,"地下鉄烏丸線＋市バス201 京都→今出川"]
+];
+const START_WISH=[["ゴジラ－0.0",3],["魔法使いの夜",2],["負けへんで",2],["汝、星のごとく",1]];
+
+const st={
+  groups:[], activeGroup:null,
+  theaters:[], showings:[], wish:{}, transfer:{}, watched:[],
+  cloud:{state:"off",name:"",ref:null,id:null},
+  settings:{dayStart:600,dayEnd:1410,buffer:20,defaultTransfer:15},
+  dataVersion:0, updatedAt:"",
+  catalog:[], catByKey:new Map(), catById:new Map(),
+  catBuilt:"",
+  tab:"home", filmMode:"now", planDate:null, filmQuery:"", showAll:false,
+  paste:"", parsed:null, plans:null, planFor:null, msg:null,
+  editLinks:null,
+  filters:{ths:[],date:"",bands:[],len:"",unseen:false},
+  filterOpen:false, addOpen:false,
+  dir:null, dirBuilt:"", thQuery:"", target:"", justAdded:null, prefPick:"",
+  places:null, placeQuery:"",
+  schedBuilt:"", syncing:false, syncMsg:"",
+  roll:0, planMode:"random",
+  db:null
+};
+/* 「住んでいるところ」はエリアごとに持つ（引っ越したら新しいエリアに別の拠点） */
+const curGroup=()=>st.groups.find(x=>x.id===st.activeGroup)||null;
+function homeOf(){ const g=curGroup(); return (g&&g.home&&g.home.lat!=null)?g.home:null; }
+function setHome(h){ const g=curGroup(); if(!g) return; if(h) g.home=h; else delete g.home; }
+
+function load(){
+  let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
+  if(!raw) return false;
+  try{
+    const d=JSON.parse(raw);
+    if(!d||!Array.isArray(d.theaters)) return false;
+    st.theaters=d.theaters; st.showings=d.showings||[]; st.wish=d.wish||{};
+    st.transfer=d.transfer||{}; Object.assign(st.settings,d.settings||{});
+    st.dataVersion=d.dataVersion||0; st.watched=d.watched||[];
+    st.groups=Array.isArray(d.groups)&&d.groups.length?d.groups:[];
+    st.activeGroup=d.activeGroup||null;
+    st.updatedAt=d.updatedAt||"";
+    const today=todayISO();      /* 終わった日の回は持ち越さない */
+    st.showings=st.showings.filter(s=>!s.date||s.date>=today);
+    return true;
+  }catch(e){ return false; }
+}
+function save(touch){
+  if(touch!==false) st.updatedAt=new Date().toISOString();
+  try{ localStorage.setItem(LS_KEY,JSON.stringify({
+    groups:st.groups,activeGroup:st.activeGroup,theaters:st.theaters,showings:st.showings,
+    wish:st.wish,transfer:st.transfer,settings:st.settings,dataVersion:st.dataVersion,
+    watched:st.watched,updatedAt:st.updatedAt
+  })); }catch(e){}
+  if(touch!==false) pushCloud();
+}
+/* 打っている間は保存をまとめる（1文字ごとに全部書き出すと、スマホで引っかかる） */
+let saveTimer=null;
+function saveSoon(){
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){ saveTimer=null; save(); },600);
+}
+window.addEventListener("pagehide",function(){ if(saveTimer){ clearTimeout(saveTimer); saveTimer=null; save(); } });
+/* ------------------------------- 人ごとの保存（サインインしていれば端末間で同期）
+   映画館ごとの上映データは大きいのでこの端末にだけ置き、クラウドには
+   エリア・気になる・移動時間・設定・観た記録だけを置く。                   */
+let cloudTimer=null;
+async function useCap(n){
+  try{ return (window.claude&&window.claude.use)?await window.claude.use(n):null; }catch(e){ return null; }
+}
+function cloudPayload(){
+  return {
+    v:1, updatedAt:st.updatedAt||new Date().toISOString(),
+    groups:st.groups, activeGroup:st.activeGroup,
+    wish:st.wish, transfer:st.transfer, settings:st.settings,
+    watched:st.watched, dataVersion:st.dataVersion,
+    theaterMeta:st.theaters.map(t=>({id:t.id,name:t.name,address:t.address||"",groupId:t.groupId,
+      sample:!!t.sample,site:t.site||"",eiga:t.eiga||"",pref:t.pref||"",eid:t.eid||""}))
+  };
+}
+function applyCloud(d){
+  if(!d) return;
+  if(Array.isArray(d.groups)&&d.groups.length) st.groups=d.groups;
+  if(d.activeGroup) st.activeGroup=d.activeGroup;
+  st.wish=d.wish||{}; st.transfer=d.transfer||{};
+  Object.assign(st.settings,d.settings||{});
+  st.watched=Array.isArray(d.watched)?d.watched:[];
+  st.updatedAt=d.updatedAt||"";
+  const have=new Set(st.theaters.map(t=>t.id));
+  for(const m of (d.theaterMeta||[])){
+    if(have.has(m.id)){ const t=theaterById(m.id);
+      if(t){ if(m.groupId) t.groupId=m.groupId;
+             if(safeUrl(m.site)) t.site=safeUrl(m.site);
+             if(safeUrl(m.eiga)) t.eiga=safeUrl(m.eiga);
+             if(m.pref&&!t.pref){ t.pref=m.pref; t.eid=m.eid; } }
+      continue; }
+    if(m.sample) continue;
+    const nt={id:m.id,name:m.name,address:m.address||"",groupId:m.groupId,sample:false,missing:true,
+      site:safeUrl(m.site),eiga:safeUrl(m.eiga),pref:m.pref||"",eid:m.eid||""};
+    st.theaters.push(nt);
+    /* 他の端末で登録した館も、この端末で上映スケジュールを取り込んでおく */
+    if(nt.pref&&nt.eid) pullSched(nt).then(function(p){ if(p){ save(false); render(); } });
+  }
+}
+async function initCloud(){
+  const user=await useCap("user"), db=await useCap("db");
+  if(!user||!db){ st.cloud.state="local"; render(); return; }
+  st.db=db;
+  let id=null;
+  try{ id=await user.id(); }catch(e){}
+  if(!id){ st.cloud.state="local"; render(); return; }
+  try{ const me=await user.me(); st.cloud.name=(me&&me.name)||""; }catch(e){}
+  st.cloud.id=id;
+  try{ st.cloud.ref=db.doc("data/users/"+id+"/app"); }
+  catch(e){ st.cloud.state="local"; render(); return; }
+  try{
+    const snap=await st.cloud.ref.get();
+    if(snap.exists){
+      const d=snap.data()||{};
+      if(!st.updatedAt||String(d.updatedAt||"")>String(st.updatedAt)){ applyCloud(d); save(false); }
+    }
+    st.cloud.state="on";
+    pushCloud();
+  }catch(e){ st.cloud.state="local"; }
+  render();
+}
+function pushCloud(){
+  if(st.cloud.state!=="on"||!st.cloud.ref) return;
+  clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(function(){
+    const ref=st.cloud.ref; if(!ref) return;
+    ref.set(cloudPayload()).catch(function(){ st.cloud.state="error"; });
+  },1500);
+}
+
+/* ------------------------------------------------------------- アンケート
+   回答はGoogleフォームに集める。このページに書き込めるのは招かれた人だけで、
+   リンクを開いただけの人は保存できないため。                             */
+const FORM_URL="https://forms.gle/LeYb6JNbg9oM4Uaz5";
+
+const uid=()=>Math.random().toString(36).slice(2,9);
+const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=t=>String(t).normalize("NFKC").replace(/[\s　]/g,"").toLowerCase();
+
+/* ---------------------------------------------------------------- time */
+function hm(m){ const x=((m%1440)+1440)%1440; return Math.floor(x/60)+":"+String(x%60).padStart(2,"0"); }
+function hmLong(m){ return (m>=1440?"翌":"")+hm(m); }
+function toMin(v){ const p=String(v||"").split(":"); return (+p[0]||0)*60+(+p[1]||0); }
+function toInput(m){ const x=((m%1440)+1440)%1440; return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0"); }
+const WD=["日","月","火","水","木","金","土"];
+function dateLabel(iso){ const [y,m,d]=iso.split("-").map(Number); return m+"/"+d+"（"+WD[new Date(y,m-1,d).getDay()]+"）"; }
+
+/* ------------------------------------------------------- groups/theatres */
+function ensureGroups(){
+  if(!st.groups.length){
+    st.groups=[{id:uid(),name:"京都"},{id:uid(),name:"東京"}];
+    st.activeGroup=st.groups[0].id;
+    for(const t of st.theaters) if(!t.groupId) t.groupId=st.groups[0].id;
+  }
+  if(!st.activeGroup||!st.groups.some(g=>g.id===st.activeGroup)) st.activeGroup=st.groups[0].id;
+}
+const groupTheaters=()=>st.theaters.filter(t=>t.groupId===st.activeGroup);
+function groupShowings(){
+  const ids=new Set(groupTheaters().map(t=>t.id));
+  return st.showings.filter(s=>ids.has(s.theaterId));
+}
+/* 貼り付けた日付の分だけ入れ替える。1日ずつ貼っても前の日が消えない */
+function mergeShowings(t,parsed){
+  const ds=new Set(parsed.dates);
+  st.showings=st.showings.filter(s=>s.theaterId!==t.id||!ds.has(s.date));
+  for(const sh of parsed.showings) st.showings.push(Object.assign({id:uid(),theaterId:t.id},sh));
+  t.importedAt=new Date().toISOString();
+  delete t.missing;
+}
+/* 一覧から選んで、スケジュールなしで先に登録する */
+function addFromDir(e,groupId){
+  let t=st.theaters.find(x=>x.groupId===groupId&&key(x.name)===key(e.name));
+  if(!t){
+    t={id:uid(),name:e.name,address:e.address||"",groupId:groupId,sample:false};
+    st.theaters.push(t);
+  }
+  t.address=t.address||e.address||"";
+  if(!safeUrl(t.site)) t.site=e.site;
+  if(!safeUrl(t.eiga)) t.eiga=e.eiga;
+  if(e.lat!=null){ t.lat=e.lat; t.lng=e.lng; }
+  const ids=eigaIds(e.eiga);
+  if(ids){ t.pref=ids.pref; t.eid=ids.eid; }
+  delete t.missing;
+  return t;
+}
+function addTheater(parsed,groupId,bundled,fixedId,links){
+  /* 同じエリアに同名の館（他の端末から来た枠を含む）があれば、そこへ入れ直す */
+  let t=st.theaters.find(x=>x.id===fixedId)||
+        st.theaters.find(x=>x.groupId===groupId&&key(x.name)===key(parsed.name));
+  if(t){
+    t.name=parsed.name; t.address=parsed.address||t.address||"";
+    t.groupId=groupId; t.sample=!!bundled; delete t.missing;
+  }else{
+    t={id:fixedId||uid(),name:parsed.name,address:parsed.address||"",groupId:groupId,sample:!!bundled};
+    st.theaters.push(t);
+  }
+  if(links){   /* 手で入れ直したURLは消さない */
+    if(!safeUrl(t.site)) t.site=safeUrl(links.site);
+    if(!safeUrl(t.eiga)) t.eiga=safeUrl(links.eiga);
+  }
+  mergeShowings(t,parsed);
+  return t;
+}
+function removeTheater(id){
+  st.theaters=st.theaters.filter(t=>t.id!==id);
+  st.showings=st.showings.filter(s=>s.theaterId!==id);
+  for(const k of Object.keys(st.transfer)) if(k.split("|").includes(id)) delete st.transfer[k];
+}
+const pairKey=(a,b)=>[a,b].sort().join("|");
+const ROUTE_NOTE=new Map();
+for(const r of BUNDLED_ROUTES) ROUTE_NOTE.set([key(r[0]),key(r[1])].sort().join("|"),{min:r[2],how:r[3]});
+function routeOf(a,b){
+  if(!a||!b) return null;
+  return ROUTE_NOTE.get([key(a.name),key(b.name)].sort().join("|"))||null;
+}
+function transferMin(a,b){
+  if(a===b) return 0;
+  const v=st.transfer[pairKey(a,b)];
+  return (v==null||isNaN(v))?st.settings.defaultTransfer:+v;
+}
+const theaterById=id=>st.theaters.find(t=>t.id===id);
+function theaterColor(id){
+  const list=groupTheaters();
+  let i=list.findIndex(t=>t.id===id);
+  if(i<0) i=st.theaters.findIndex(t=>t.id===id);
+  return "var(--s"+((i<0?0:i)%6+1)+")";
+}
+function mapsUrl(a,b){
+  const f=t=>encodeURIComponent((t.name||"")+" "+(t.address||""));
+  return "https://www.google.com/maps/dir/?api=1&origin="+f(a)+"&destination="+f(b)+"&travelmode=transit";
+}
+/* 劇場のリンク。http/https だけを通す */
+function safeUrl(u){
+  u=String(u==null?"":u).trim();
+  return /^https?:\/\/[^\s]+$/i.test(u)?u:"";
+}
+const mapsPlace=t=>"https://www.google.com/maps/search/?api=1&query="+
+  encodeURIComponent((t.name||"")+" "+(t.address||""));
+const siteUrl=t=>t?safeUrl(t.site):"";
+const eigaTheaterUrl=t=>t?safeUrl(t.eiga):"";
+/* 劇場名を公式サイトへのリンクにする（URLが無ければ素のテキスト） */
+function theaterName(t,cls){
+  if(!t) return "";
+  const u=siteUrl(t);
+  return u?'<a class="thlink'+(cls?" "+cls:"")+'" href="'+h(u)+'" target="_blank" rel="noopener">'+
+    h(t.name)+'<span class="ext">↗</span></a>':h(t.name);
+}
+function theaterLinks(t){
+  const o=[];
+  if(siteUrl(t)) o.push('<a class="btn sm" href="'+h(siteUrl(t))+'" target="_blank" rel="noopener">公式サイト ↗</a>');
+  if(eigaTheaterUrl(t)) o.push('<a class="btn sm" href="'+h(eigaTheaterUrl(t))+'" target="_blank" rel="noopener">上映時間 ↗</a>');
+  o.push('<a class="btn sm" href="'+h(mapsPlace(t))+'" target="_blank" rel="noopener">地図 ↗</a>');
+  return o.join("");
+}
+
+/* -------------------------------------------------------------- catalog */
+function loadCatalog(){
+  return fetch("data/catalog.json").then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+    st.catalog=d.films||[]; st.catBuilt=d.built||"";
+    for(const f of st.catalog){
+      f[2]=String(f[2]||"").replace(/公開・配信開始$/,"").replace(/公開$/,"").replace(/^(\d{4})年\1年/,"$1年");
+      const o={title:f[0],id:f[1],date:f[2],synopsis:f[3],upcoming:!!f[4],key:key(f[0])};
+      if(!st.catByKey.has(o.key)) st.catByKey.set(o.key,o);
+      st.catById.set(o.id,o);
+    }
+  }).catch(()=>{});
+}
+/* --------------------------------------------------- 取り込み済みの上映表
+   ブラウザの決まりで、このページから映画館のサイトを直に読むことはできない。
+   そこで都道府県ごとに上映スケジュールをまとめて置いてあり、映画館を登録
+   すると、その県の分を取ってきて自分の館の回だけ取り出す。               */
+const SCHED={};
+function loadSched(code){
+  if(!code) return Promise.resolve(null);
+  if(SCHED[code]) return Promise.resolve(SCHED[code]);
+  /* 日付を付けておくと、毎朝入れ替わった分がブラウザの貯めた古いほうに邪魔されない */
+  return fetch("data/sched/"+code+".json?d="+todayISO()).then(r=>r.ok?r.json():Promise.reject())
+    .then(d=>{ SCHED[code]=d; if(String(d.built||"")>st.schedBuilt) st.schedBuilt=String(d.built||""); return d; })
+    .catch(()=>null);
+}
+function schedOf(d,eid){
+  const e=d&&d.th&&d.th[eid];
+  if(!e||!e.s||!e.s.length) return null;
+  const out=[];
+  for(const s of e.s){
+    const f=e.f[s[0]]; if(!f) continue;
+    const ymd=String(s[1]);
+    const start=s[2];
+    let end=s[3],est=!!s[5];
+    if(!(end>start)||end-start>400){ end=start+(f[1]||110)+15; est=true; }   /* 念のため */
+    out.push({title:f[0],key:key(f[0]),rating:f[2]||null,opened:f[3]||"",runtime:f[1]||0,
+      date:ymd.slice(0,4)+"-"+ymd.slice(4,6)+"-"+ymd.slice(6,8),
+      start:start,end:end,format:e.fmt[s[4]]||"",est:est});
+  }
+  if(!out.length) return null;
+  return {name:e.n,address:e.a||"",showings:out,built:d.built||"",
+    dates:[...new Set(out.map(x=>x.date))].sort(),
+    titleCount:new Set(out.map(x=>x.key)).size,source:"bundle"};
+}
+const eigaIds=u=>{
+  const m=String(u||"").match(/\/theater\/(\d+)\/\d+\/(\d+)\//);
+  return m?{pref:m[1],eid:m[2]}:null;
+};
+function pullMsg(t,p){
+  if(!p) return t.name+" を入れました。この館の上映スケジュールは入っていないので、公式サイトのページを貼り付けてください。";
+  return t.name+"：" + p.titleCount+"作品 / "+p.showings.length+"回 / "+
+    dateLabel(p.dates[0])+"〜"+dateLabel(p.dates[p.dates.length-1])+" を読み込みました。";
+}
+/* 登録した館の上映スケジュールを取り込む */
+function pullSched(t){
+  if(!t||!t.pref||!t.eid) return Promise.resolve(null);
+  return loadSched(t.pref).then(function(d){
+    const p=schedOf(d,t.eid);
+    if(!p) return null;
+    mergeShowings(t,p);
+    if(!t.address) t.address=p.address;
+    st.plans=null;
+    return p;
+  });
+}
+/* 開いたときに、登録ぜんぶの上映スケジュールを置いてあるデータで取り直す。
+   データは毎朝入れ替わるので、開くたびに最新の1週間に揃う。              */
+function refreshAllSched(){
+  const ths=st.theaters.filter(t=>t.pref&&t.eid);
+  if(!ths.length){ st.syncing=false; return Promise.resolve(0); }
+  st.syncing=true; st.syncMsg="";
+  const codes=[...new Set(ths.map(t=>t.pref))];
+  return Promise.all(codes.map(loadSched)).then(function(){
+    let rounds=0,films=0,hit=0;
+    for(const t of ths){
+      const d=SCHED[t.pref]; if(!d) continue;
+      const p=schedOf(d,t.eid); if(!p) continue;
+      mergeShowings(t,p);
+      if(!t.address) t.address=p.address;
+      rounds+=p.showings.length; films+=p.titleCount; hit++;
+    }
+    st.syncing=false; st.plans=null;
+    if(hit){
+      st.syncMsg=hit+"館 / "+rounds+"回";
+      save(false);
+    }else{
+      st.syncMsg="取り直せませんでした";
+    }
+    return rounds;
+  }).catch(function(){ st.syncing=false; st.syncMsg="取り直せませんでした"; return 0; });
+}
+/* 全国（関西・首都圏）の映画館一覧。名前で探して登録するために使う */
+let dirP=null;
+function loadDir(){
+  if(st.dir) return Promise.resolve(st.dir);
+  if(dirP) return dirP;                 /* 取りに行っている途中なら、それを待つ */
+  dirP=fetch("data/theaters.json").then(r=>r.ok?r.json():Promise.reject())
+    .then(d=>{
+      st.dir=(d.list||[]).map(x=>({name:x[0],pref:x[1],area:x[2],address:x[3],
+        site:safeUrl(x[4]),eiga:safeUrl(x[5]),
+        lat:(typeof x[6]==="number"?x[6]:null),lng:(typeof x[7]==="number"?x[7]:null),
+        k:key(x[0]+" "+x[1]+" "+x[2]+" "+x[3])}));
+      st.dirBuilt=d.built||"";
+      fillCoords();
+      return st.dir;
+    })
+    .catch(()=>{ st.dir=[]; return st.dir; });
+  return dirP;
+}
+/* 登録済みの館に緯度経度を入れる（一覧と名前で突き合わせる） */
+function fillCoords(){
+  if(!st.dir||!st.dir.length) return;
+  const byKey=new Map();
+  for(const x of st.dir) if(x.lat!=null) byKey.set(key(x.name),x);
+  let n=0;
+  for(const t of st.theaters){
+    if(t.lat!=null) continue;
+    const x=byKey.get(key(t.name));
+    if(x){ t.lat=x.lat; t.lng=x.lng; n++; }
+  }
+  if(n) save(false);
+}
+/* 市区町村の一覧（現在地のかわりに選ぶ用） */
+function loadPlaces(){
+  if(st.places) return Promise.resolve(st.places);
+  return fetch("data/places.json").then(r=>r.ok?r.json():Promise.reject())
+    .then(d=>{
+      st.places=(d.list||[]).map(x=>({name:x[0],pref:x[1],lat:x[2],lng:x[3],
+        k:key(x[1]+" "+x[0])}));
+      return st.places;
+    })
+    .catch(()=>{ st.places=[]; return st.places; });
+}
+/* 2点の直線距離（km）。ハシゴの道のりではなく、近いかどうかの目安 */
+function distKm(aLat,aLng,bLat,bLng){
+  if(aLat==null||bLat==null) return null;
+  const R=6371, rad=Math.PI/180;
+  const dLat=(bLat-aLat)*rad, dLng=(bLng-aLng)*rad;
+  const m=Math.sin(dLat/2)*Math.sin(dLat/2)+
+    Math.cos(aLat*rad)*Math.cos(bLat*rad)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return R*2*Math.asin(Math.min(1,Math.sqrt(m)));
+}
+const kmLabel=d=>d<10?(Math.round(d*10)/10)+"km":Math.round(d)+"km";
+/* おすすめの基準。場所を選んでいればそこから、選んでいなければ
+   「このエリアに入れた館のどれかに近いか」で測る。館が離れていても
+   真ん中のどこでもない場所が基準になってしまわないように。        */
+function originPoint(){
+  const hm=homeOf();
+  if(hm) return {lat:hm.lat,lng:hm.lng,label:hm.name,kind:"home"};
+  if(!groupTheaters().some(t=>t.lat!=null)) return null;
+  const g=curGroup();
+  return {label:"「"+(g?g.name:"")+"」に入れた映画館",kind:"auto"};
+}
+/* まだ入れていない近くの映画館 */
+function nearby(limit,maxKm){
+  const o=originPoint();
+  if(!o||!st.dir||!st.dir.length) return {origin:o,list:[]};
+  const mine=groupTheaters().filter(t=>t.lat!=null);
+  const home=o.kind==="home"?o:null;
+  const have=new Set(st.theaters.filter(t=>t.groupId===st.activeGroup).map(t=>key(t.name)));
+  const list=st.dir.filter(x=>x.lat!=null&&!have.has(key(x.name))).map(function(x){
+    if(home) return Object.assign({d:distKm(home.lat,home.lng,x.lat,x.lng),nearTo:null},x);
+    let d=Infinity,nearTo=null;
+    for(const t of mine){
+      const v=distKm(t.lat,t.lng,x.lat,x.lng);
+      if(v!=null&&v<d){ d=v; nearTo=t; }
+    }
+    return Object.assign({d:d,nearTo:nearTo},x);
+  }).filter(x=>x.d!=null&&isFinite(x.d)&&x.d<=(maxKm||40))
+    .sort((a,b)=>a.d-b.d)
+    .slice(0,limit||5);
+  return {origin:o,list:list};
+}
+/* 候補1件の「どこから何km」 */
+const nearWhere=x=>kmLabel(x.d)+(x.nearTo?'（'+h(x.nearTo.name)+'から）':'');
+function dirSearch(q){
+  if(!st.dir||!st.dir.length) return [];
+  const k=key(q);
+  if(k.length<1) return [];
+  const have=new Set(st.theaters.map(t=>key(t.name)));
+  const hit=st.dir.filter(x=>x.k.indexOf(k)>=0);
+  hit.sort((a,b)=>{
+    const ai=key(a.name).indexOf(k),bi=key(b.name).indexOf(k);
+    const as=ai<0?2:(ai===0?0:1), bs=bi<0?2:(bi===0?0:1);
+    return as-bs||a.name.localeCompare(b.name,"ja");
+  });
+  return hit.slice(0,14).map(x=>Object.assign({added:have.has(key(x.name))},x));
+}
+/* 都道府県の選択肢。多い順ではなく、関東→関西の見慣れた並びにする */
+const PREF_ORDER=["東京","神奈川","埼玉","千葉","京都","大阪","兵庫","滋賀","奈良"];
+function prefOptions(){
+  const n=new Map();
+  for(const x of (st.dir||[])) n.set(x.pref,(n.get(x.pref)||0)+1);
+  const list=[...n.keys()].sort((a,b)=>{
+    const ia=PREF_ORDER.indexOf(a),ib=PREF_ORDER.indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,"ja");
+  });
+  return '<option value="">都道府県を選ぶ…</option>'+list.map(p=>
+    '<option value="'+h(p)+'"'+(st.prefPick===p?" selected":"")+'>'+h(p)+'（'+n.get(p)+'館）</option>').join("");
+}
+/* 選んだ都道府県の映画館 */
+function dirByPref(){
+  const have=new Set(st.theaters.filter(t=>t.groupId===st.activeGroup).map(t=>key(t.name)));
+  return st.dir.filter(x=>x.pref===st.prefPick)
+    .map(x=>Object.assign({added:have.has(key(x.name))},x))
+    .sort((a,b)=>(a.area||"").localeCompare(b.area||"","ja")||a.name.localeCompare(b.name,"ja"));
+}
+const catOf=k=>st.catByKey.get(k)||null;
+const posterOf=c=>c?'<img class="poster" src="img/'+c.id+'.jpg" alt="" loading="lazy">':'<span class="poster"></span>';
+document.addEventListener("error",function(e){
+  const t=e.target;
+  if(t&&t.classList&&t.classList.contains("poster")) t.style.visibility="hidden";
+},true);
+const eigaLink=c=>c?'<a class="btn sm" href="https://eiga.com/movie/'+c.id+'/" target="_blank" rel="noopener">作品情報 ↗</a>':'';
+
+/* --------------------------------------------------------------- films */
+function nowShowing(pass){
+  const m=new Map();
+  for(const s of groupShowings()){
+    if(pass&&!pass(s)) continue;
+    let f=m.get(s.key);
+    if(!f){ f={key:s.key,title:s.title,runtime:s.runtime,rating:s.rating,opened:s.opened,theaters:new Set(),count:0}; m.set(s.key,f); }
+    f.runtime=Math.max(f.runtime,s.runtime);
+    if(f.rating==null&&s.rating!=null) f.rating=s.rating;
+    if(!f.opened&&s.opened) f.opened=s.opened;
+    if(s.title.length<f.title.length) f.title=s.title;
+    f.theaters.add(s.theaterId); f.count++;
+  }
+  return [...m.values()].sort((a,b)=>(b.rating||0)-(a.rating||0)||a.title.localeCompare(b.title,"ja"));
+}
+function upcoming(){
+  const showing=new Set(groupShowings().map(s=>s.key));
+  return st.catalog.filter(f=>f[4]&&!showing.has(key(f[0])))
+    .map(f=>({key:key(f[0]),title:f[0],id:f[1],date:f[2],synopsis:f[3]}));
+}
+const allDates=()=>[...new Set(groupShowings().map(s=>s.date))].sort();
+
+/* ---------------------------------------------------------- scheduling */
+function dayWindow(){ const a=st.settings.dayStart; let b=st.settings.dayEnd; if(b<=a) b+=1440; return [a,b]; }
+
+/* その作品の題名。星を付けていない作品にも使う */
+function titleOf(k){
+  const w=st.wish[k]; if(w&&w.title) return w.title;
+  const c=catOf(k); if(c&&c.title) return c.title;
+  const s=groupShowings().find(x=>x.key===k);
+  return s?s.title:k;
+}
+/* 日付と引き直し回数から決まる乱数。同じ日・同じ回数なら同じ並びになる */
+function seeded(date,salt){
+  let x=2166136261>>>0;
+  const s=date+"|"+(salt||0);
+  for(let i=0;i<s.length;i++){ x^=s.charCodeAt(i); x=Math.imul(x,16777619)>>>0; }
+  return function(){
+    x=(x+0x6D2B79F5)>>>0;
+    let t=x; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+/* その日に上映している作品から、くじ引きで何本か選ぶ */
+function randomPool(date,n,salt){
+  const keys=[...new Set(groupShowings().filter(s=>s.date===date).map(s=>s.key))];
+  if(!keys.length) return new Set();
+  const rnd=seeded(date,salt);
+  for(let i=keys.length-1;i>0;i--){
+    const j=Math.floor(rnd()*(i+1)); const t=keys[i]; keys[i]=keys[j]; keys[j]=t;
+  }
+  return new Set(keys.slice(0,Math.min(n||8,keys.length)));
+}
+
+function buildPlans(date,pool){
+  const [winS,winE]=dayWindow();
+  const want=k=>pool?pool.has(k):!!st.wish[k];
+  const cands=groupShowings()
+    .filter(s=>s.date===date&&want(s.key)&&s.start>=winS&&s.end<=winE)
+    .sort((a,b)=>a.start-b.start||a.end-b.end);
+  const present=[...new Set(cands.map(s=>s.key))];
+  const idx=new Map(present.map((k,i)=>[k,i]));
+  const prioOf=k=>pool?2:((st.wish[k]&&st.wish[k].priority)||2);
+
+  const found=new Map();
+  let nodes=0; const MAX_NODES=120000; let capped=false;
+
+  function record(items,wait,moves){
+    if(!items.length||found.size>500) return;
+    const sig=items.map(s=>s.id).join(",");
+    if(found.has(sig)) return;
+    let score=0; for(const s of items) score+=PRIO[prioOf(s.key)].w;
+    score-=wait*1.0+moves*4;
+    found.set(sig,{items:items.slice(),wait:wait,moves:moves,score:score});
+  }
+  function dfs(chosen,mask,freeTime,prevT,wait,moves){
+    if(nodes++>MAX_NODES){ capped=true; return; }
+    const per=new Map(),opts=[];
+    for(const s of cands){
+      const mi=idx.get(s.key);
+      if(mask&(1<<mi)) continue;
+      const need=prevT==null?0:st.settings.buffer+transferMin(prevT,s.theaterId);
+      if(s.start<freeTime+need) continue;
+      const c=per.get(s.key)||0; if(c>=4) continue;
+      per.set(s.key,c+1); opts.push(s);
+    }
+    if(!opts.length){ record(chosen,wait,moves); return; }
+    for(const s of opts){
+      const need=prevT==null?0:st.settings.buffer+transferMin(prevT,s.theaterId);
+      const w=prevT==null?0:(s.start-(freeTime+need));
+      chosen.push(s);
+      dfs(chosen,mask|(1<<idx.get(s.key)),s.end,s.theaterId,wait+w,
+          moves+(prevT!=null&&prevT!==s.theaterId?1:0));
+      chosen.pop();
+    }
+  }
+  if(present.length) dfs([],0,winS,null,0,0);
+
+  const sorted=[...found.values()].sort((a,b)=>b.score-a.score||a.wait-b.wait);
+  const picked=[],sets=new Set();
+  for(const p of sorted){
+    const ms=p.items.map(s=>s.key).sort().join("|");
+    if(sets.has(ms)) continue;
+    sets.add(ms); picked.push(p); if(picked.length>=3) break;
+  }
+  for(const p of sorted){ if(picked.length>=3) break; if(!picked.includes(p)) picked.push(p); }
+
+  const inBest=new Set(picked.length?picked[0].items.map(s=>s.key):[]);
+  const misses=(pool?[...pool]:Object.keys(st.wish)).map(k=>{
+    const w={title:titleOf(k)};
+    const c=catOf(k);
+    const anyDay=groupShowings().some(s=>s.key===k&&s.date===date);
+    const anyAll=groupShowings().some(s=>s.key===k);
+    let why=null;
+    if(!anyAll&&c&&c.upcoming) why=(c.date||"公開日未定")+"公開予定";
+    else if(!anyDay) why="この日は登録した映画館で上映なし";
+    else if(!cands.some(s=>s.key===k)) why="活動時間帯の外の回しかない";
+    else if(!inBest.has(k)) why="他の作品と時間がぶつかる";
+    return why?{title:w.title,why:why}:null;
+  }).filter(Boolean);
+
+  return {plans:picked,misses:misses,capped:capped,window:[winS,winE]};
+}
+
+/* -------------------------------------------------------------- render */
+const TABS=[{id:"home",label:"ホーム"},{id:"films",label:"作品"},{id:"plan",label:"プラン"},{id:"watched",label:"観た記録"},{id:"theaters",label:"映画館"},{id:"survey",label:"アンケート"},{id:"settings",label:"設定"}];
+
+function renderChrome(){
+  const counts={films:Object.keys(st.wish).length,theaters:groupTheaters().length};
+  document.getElementById("tabs").innerHTML=TABS.map(t=>
+    '<button class="tab" role="tab" aria-selected="'+(st.tab===t.id)+'" data-tab="'+t.id+'">'+
+    h(t.label)+(counts[t.id]?'<span class="cnt">'+counts[t.id]+'</span>':'')+'</button>').join("");
+  document.getElementById("areapick").innerHTML=
+    '<label for="grp">エリア</label><select id="grp">'+
+    st.groups.map(g=>'<option value="'+g.id+'"'+(g.id===st.activeGroup?" selected":"")+'>'+h(g.name)+
+      ' ('+st.theaters.filter(t=>t.groupId===g.id).length+'館)</option>').join("")+'</select>';
+}
+
+/* --- home --- */
+function todayISO(){
+  const d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function thumb(k,cls){
+  const c=catOf(k);
+  return c?'<img src="img/'+c.id+'.jpg" alt="" loading="lazy" class="poster '+(cls||"")+'">'
+          :'<span class="poster '+(cls||"")+'"></span>';
+}
+
+/* 上映データがいつの分か。開いたときに取り直すので、ふつうは今日の日付が出る */
+function freshLabel(){
+  if(st.syncing) return '上映データを更新中…';
+  if(!st.schedBuilt) return '上映データ：この端末に入っている分';
+  return '上映データ '+dateLabel(st.schedBuilt)+' 取得'+(st.syncMsg?'（'+h(st.syncMsg)+'）':'');
+}
+/* エリアの切り替え（ホームの「映画館」と映画館タブで使う） */
+function groupChips(){
+  return '<div class="row gchips">'+st.groups.map(x=>
+    '<button class="chip" aria-pressed="'+(x.id===st.activeGroup)+'" data-act="setgroup" data-id="'+x.id+'">'+
+    h(x.name)+'<small>'+st.theaters.filter(t=>t.groupId===x.id).length+'館</small></button>').join("")+
+    '<button class="chip" aria-pressed="false" data-act="addgroup">＋ エリア</button></div>';
+}
+function viewHome(){
+  const o=[];
+  const g=st.groups.find(x=>x.id===st.activeGroup);
+  const ths=groupTheaters();
+  const dates=allDates(), today=todayISO();
+  const wishKeys=Object.keys(st.wish);
+  const d=new Date();
+
+  o.push('<div class="hero"><div><div class="hero-date">'+
+    (d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）</div>'+
+    '<div class="hero-sub">'+h(g?g.name:"")+' ・ 映画館 '+ths.length+'館 ・ 気になる '+wishKeys.length+'本'+
+    (watchedStats().thisYear?' ・ 今年 '+watchedStats().thisYear+'本観た':'')+'</div>'+
+    '<div class="hero-sub freshline">'+freshLabel()+'</div></div>'+
+    '<div class="row"><button class="btn sm" data-act="go" data-tab="films">作品を探す</button>'+
+    '<button class="btn sm" data-act="go" data-tab="theaters">映画館</button></div></div>');
+
+  if(!ths.length){
+    o.push('<div class="hcard"><div class="hcard-h"><span class="t">映画館</span></div>'+
+      '<div class="hcard-b">'+groupChips()+
+      '<div class="empty" style="margin-top:12px"><div>「'+h(g?g.name:"")+'」にはまだ映画館がありません。</div>'+
+      '<button class="btn primary" data-act="go" data-tab="theaters">映画館を登録する</button></div></div></div>');
+    o.push(nearCard());
+    return o.join("");
+  }
+
+  /* --- 今日のハシゴ --- */
+  const target=dates.includes(today)?today:(dates.find(x=>x>=today)||dates[dates.length-1]);
+  const isToday=(target===today);
+  if(dates.length){
+    /* 星とは関係なく、その日やっている作品からくじ引きで選ぶ */
+    const r=buildPlans(target,randomPool(target,8,st.roll));
+    const p=r.plans[0];
+    o.push('<div class="hcard lead-plan"><div class="hcard-h">'+
+      '<span class="t">'+(isToday?"今日のハシゴ":dateLabel(target)+"のハシゴ")+'</span>'+
+      '<span class="note num">くじ引き ・ '+dateLabel(target)+'</span></div><div class="hcard-b">');
+    if(p){
+      const first=p.items[0], last=p.items[p.items.length-1];
+      o.push('<div class="bigline">'+p.items.length+'本 　'+hmLong(first.start)+' → '+hmLong(last.end)+'</div>'+
+        '<div class="strip">'+p.items.map(s=>thumb(s.key)).join("")+'</div>'+
+        '<div class="chain">'+p.items.map(s=>{
+          const t=theaterById(s.theaterId);
+          return '<b>'+h(s.title)+'</b>（'+hm(s.start)+' '+h(t?t.name:"")+'）';
+        }).join(" → ")+'</div>'+
+        '<div class="row"><button class="btn primary" data-act="openplan" data-d="'+target+'">プランを開く</button>'+
+        '<button class="btn" data-act="reroll">引き直す</button>'+
+        '<span class="note num">館移動 '+p.moves+'回 ・ 待ち '+p.wait+'分</span></div>');
+    }else{
+      o.push('<div class="chain">この引きでは、続けてまわれる組み合わせになりませんでした。引き直すと別の作品が出ます。</div>'+
+        '<div class="row"><button class="btn primary" data-act="reroll">引き直す</button>'+
+        '<button class="btn" data-act="openplan" data-d="'+target+'">条件を変える</button></div>');
+    }
+    o.push('</div></div>');
+  }
+
+  /* --- 気になる作品の次の上映 --- */
+  const sh=groupShowings();
+  const next=[];
+  for(const k of wishKeys){
+    const list=sh.filter(s=>s.key===k&&(s.date>today||(s.date===today&&s.start>=minutesNow())))
+      .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.start-b.start);
+    if(list.length) next.push(list[0]);
+  }
+  next.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.start-b.start);
+  if(next.length){
+    o.push('<div class="hcard"><div class="hcard-h"><span class="t">気になる作品の次の回</span>'+
+      '<button class="btn sm" data-act="go" data-tab="films" data-m="wish">一覧</button></div>');
+    for(const s of next.slice(0,6)){
+      const t=theaterById(s.theaterId);
+      o.push('<div class="nextrow">'+thumb(s.key)+
+        '<div><div class="t">'+h(s.title)+'</div><div class="s">'+theaterName(t)+
+        (s.format?' ・ '+h(s.format):'')+'</div></div>'+
+        '<div class="when">'+hmLong(s.start)+'<small>'+dateLabel(s.date)+'</small></div></div>');
+    }
+    o.push('</div>');
+  }
+
+  /* --- もうすぐ公開 --- */
+  const soon=upcoming();
+  const starred=soon.filter(f=>st.wish[f.key]);
+  const pick=starred.length?starred:soon.slice(0,5);
+  if(pick.length){
+    o.push('<div class="hcard"><div class="hcard-h"><span class="t">'+
+      (starred.length?"星を付けた公開予定":"もうすぐ公開")+'</span>'+
+      '<button class="btn sm" data-act="go" data-tab="films" data-m="soon">一覧</button></div>');
+    for(const f of pick.slice(0,6)){
+      o.push('<div class="soonrow">'+thumb(f.key)+
+        '<span class="t">'+h(f.title)+'</span>'+
+        '<span class="badge soon">'+h(f.date||"公開日未定")+'</span></div>');
+    }
+    o.push('</div>');
+  }
+
+  /* --- 登録した映画館のリンク --- */
+  if(ths.length){
+    o.push('<div class="hcard"><div class="hcard-h"><span class="t">映画館</span>'+
+      '<button class="btn sm" data-act="go" data-tab="theaters">登録を編集</button></div>');
+    o.push('<div class="gcwrap">'+groupChips()+'</div>');
+    for(const t of ths){
+      o.push('<div class="throw"><div><div class="t">'+
+        '<span class="swatch" style="background:'+theaterColor(t.id)+'"></span>'+h(t.name)+'</div>'+
+        (t.address?'<div class="s">'+h(t.address)+'</div>':'')+'</div>'+
+        '<div class="row thlinks">'+theaterLinks(t)+'</div></div>');
+    }
+    o.push('</div>');
+  }
+
+  o.push(nearCard());
+
+  /* --- データの状態 --- */
+  const stale=dates.length&&dates[dates.length-1]<today;
+  o.push('<div class="statusbar">'+
+    (dates.length?'<span>上映データ '+dateLabel(dates[0])+'〜'+dateLabel(dates[dates.length-1])+'（'+dates.length+'日分）</span>':'')+
+    (st.catBuilt?'<span>・ 作品情報 '+h(st.catBuilt)+' 取得</span>':'')+
+    (stale?'<span class="badge" style="border-color:var(--warn);color:var(--warn)">期限切れ</span>':'')+
+  '</div>');
+  if(stale){
+    const links=ths.filter(t=>eigaTheaterUrl(t)).map(t=>
+      '<a class="btn sm" href="'+h(eigaTheaterUrl(t))+'" target="_blank" rel="noopener">'+h(t.name)+' ↗</a>').join("");
+    o.push('<div class="warnbox">入っている上映スケジュールが過ぎています。'+
+      '<button class="btn sm" data-act="resync">上映データを取り直す</button>'+
+      ' で直らないときは、下のページを開いてページ全体をコピーし、映画館タブに貼り付けてください。'+
+      (links?'<div class="row thlinks" style="margin-top:8px">'+links+'</div>':'')+'</div>');
+  }
+  return o.join("");
+}
+/* --- 近くの映画館のおすすめ --- */
+function nearCard(){
+  const r=nearby(5,40);
+  if(!r.origin){
+    if(!st.dir||!st.dir.length) return '';
+    return '<div class="hcard"><div class="hcard-h"><span class="t">近くの映画館</span></div>'+
+      '<div class="hcard-b"><div class="chain">住んでいるところを選ぶと、近い映画館を近い順に出します。</div>'+
+      '<div class="row"><button class="btn primary" data-act="go" data-tab="theaters">場所を選ぶ</button></div></div></div>';
+  }
+  const o=['<div class="hcard"><div class="hcard-h"><span class="t">近くの映画館</span>'+
+    '<button class="btn sm ghost" data-act="go" data-tab="theaters">基準を変える</button></div>'];
+  o.push('<div class="hcard-b" style="padding-bottom:4px"><div class="chain">'+
+    (r.origin.kind==="home"?'<b>'+h(r.origin.label)+'</b> から近い順です。':
+      r.origin.label+'に近い順です。住んでいるところを選ぶと、そこからの近さで並びます。')+
+    '</div></div>');
+  if(!r.list.length){
+    o.push('<div class="hcard-b"><div class="chain">40km以内で、まだ入れていない映画館はありませんでした。</div></div>');
+  }else{
+    for(const x of r.list){
+      o.push('<div class="throw"><div><div class="t">'+h(x.name)+'</div>'+
+        '<div class="s">'+nearWhere(x)+' ・ '+h(x.pref)+(x.area?' '+h(x.area):'')+'</div></div>'+
+        '<button class="btn sm" data-act="addnear" data-n="'+h(x.name)+'">このエリアに追加</button></div>');
+    }
+  }
+  o.push('</div>');
+  return o.join("");
+}
+function minutesNow(){ const d=new Date(); return d.getHours()*60+d.getMinutes(); }
+
+/* --- watched log --- */
+function addWatched(o){
+  st.watched.unshift(Object.assign({id:uid(),date:todayISO(),rating:0,note:""},o));
+  save();
+}
+const watchedKeys=()=>new Set(st.watched.map(w=>w.key).filter(Boolean));
+function watchedStats(){
+  const y=String(new Date().getFullYear());
+  let thisYear=0,mins=0,rsum=0,rn=0;
+  for(const w of st.watched){
+    if(String(w.date||"").slice(0,4)===y) thisYear++;
+    mins+=(+w.runtime||0);
+    if(w.rating>0){ rsum+=w.rating; rn++; }
+  }
+  return {total:st.watched.length,thisYear:thisYear,mins:mins,avg:rn?rsum/rn:0};
+}
+function starsHTML(w){
+  return '<div class="stars">'+[1,2,3,4,5].map(n=>
+    '<button data-act="wrate" data-id="'+w.id+'" data-r="'+n+'" class="'+(w.rating>=n?"on":"")+
+    '" title="'+n+'点">'+(w.rating>=n?"★":"☆")+'</button>').join("")+'</div>';
+}
+function viewWatched(){
+  const o=[],s=watchedStats(),yr=new Date().getFullYear();
+  o.push('<div class="stats">'+
+    '<div class="stat"><div class="v">'+s.total+'</div><div class="k">通算</div></div>'+
+    '<div class="stat"><div class="v">'+s.thisYear+'</div><div class="k">'+yr+'年</div></div>'+
+    '<div class="stat"><div class="v">'+Math.floor(s.mins/60)+'<span style="font-size:.6em">時間</span></div><div class="k">劇場で過ごした</div></div>'+
+    '<div class="stat"><div class="v">'+(s.avg?s.avg.toFixed(1):"—")+'</div><div class="k">平均評価</div></div></div>');
+
+  const titles=[...new Set(nowShowing().map(f=>f.title).concat(st.catalog.map(f=>f[0])))].slice(0,400);
+  o.push('<details class="addbox panel"'+(st.addOpen?" open":"")+'><summary>観た映画を手で足す</summary>'+
+    '<div class="addform">'+
+      '<label class="fld">作品名<input type="text" id="w-title" list="w-titles" placeholder="作品名"></label>'+
+      '<label class="fld">観た日<input type="date" id="w-date" value="'+todayISO()+'"></label>'+
+      '<label class="fld">映画館<input type="text" id="w-th" list="w-ths" placeholder="映画館"></label>'+
+      '<label class="fld">上映時間（分）<input type="number" class="num" id="w-rt" min="0" max="500" step="1" placeholder="120"></label>'+
+    '</div>'+
+    '<datalist id="w-titles">'+titles.map(t=>'<option value="'+h(t)+'">').join("")+'</datalist>'+
+    '<datalist id="w-ths">'+st.theaters.map(t=>'<option value="'+h(t.name)+'">').join("")+'</datalist>'+
+    '<div class="row" style="margin-top:10px"><button class="btn primary" data-act="wadd">記録する</button>'+
+    (st.msg?'<span class="note">'+h(st.msg)+'</span>':'')+'</div></details>');
+
+  if(!st.watched.length){
+    o.push('<div class="empty"><div>まだ記録がありません。</div>'+
+      '<div class="note">プランのタイムラインや作品一覧の「観た」ボタン、上のフォームから足せます。</div></div>');
+    return o.join("");
+  }
+  const sorted=[...st.watched].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  let lastM=null;
+  o.push('<div class="filmlist">');
+  for(const w of sorted){
+    const m=String(w.date||"").slice(0,7);
+    if(m!==lastM){
+      lastM=m;
+      o.push('<div class="datehead">'+h(m?m.slice(0,4)+"年"+(+m.slice(5,7))+"月":"日付なし")+'</div>');
+    }
+    const c=catOf(w.key||key(w.title||""));
+    o.push('<div class="logrow">'+
+      (c?'<img src="img/'+c.id+'.jpg" alt="" loading="lazy" class="poster">':'<span class="poster"></span>')+
+      '<div><div class="t">'+h(w.title)+'</div>'+
+      '<div class="s">'+(w.date?h(dateLabel(w.date)):"日付なし")+(w.theater?' ・ '+h(w.theater):'')+
+        (w.runtime?' ・ <span class="num">'+w.runtime+'分</span>':'')+'</div>'+
+      '<input class="memo" type="text" data-act="wnote" data-id="'+w.id+'" value="'+h(w.note||"")+'" placeholder="ひとことメモ"></div>'+
+      '<div class="logact">'+starsHTML(w)+
+      '<button class="btn ghost sm" data-act="wdel" data-id="'+w.id+'">削除</button></div></div>');
+  }
+  o.push('</div>');
+  return o.join("");
+}
+
+/* --- films --- */
+const BANDS=[["am","朝","〜12時"],["pm","昼","12〜17時"],["eve","夕","17〜20時"],["night","夜","20時〜"]];
+const LENS=[["s","〜100分"],["m","100〜140分"],["l","140分〜"]];
+const bandOf=m=>m<720?"am":m<1020?"pm":m<1200?"eve":"night";
+function filtersOn(){
+  const f=st.filters;
+  return !!(f.ths.length||f.date||f.bands.length||f.len||f.unseen);
+}
+/* 上映1回がいまの絞り込みに合うか */
+function showingPass(s){
+  const f=st.filters;
+  if(f.ths.length&&f.ths.indexOf(s.theaterId)<0) return false;
+  if(f.date&&s.date!==f.date) return false;
+  if(f.bands.length&&f.bands.indexOf(bandOf(s.start))<0) return false;
+  return true;
+}
+function lenPass(r){
+  const f=st.filters;
+  if(!f.len) return true;
+  if(!r) return false;
+  return f.len==="s"?r<100:f.len==="m"?(r>=100&&r<140):r>=140;
+}
+function filterSummary(){
+  const f=st.filters,b=[];
+  if(f.ths.length) b.push(f.ths.map(id=>{const t=theaterById(id);return t?t.name:"";}).filter(Boolean).join("・"));
+  if(f.date) b.push(dateLabel(f.date));
+  if(f.bands.length) b.push(f.bands.map(x=>(BANDS.find(y=>y[0]===x)||[])[1]).join("・"));
+  if(f.len) b.push((LENS.find(x=>x[0]===f.len)||[])[1]);
+  if(f.unseen) b.push("未見のみ");
+  return b.join(" / ");
+}
+function filterPanel(ths){
+  const f=st.filters, dates=allDates();
+  const chip=(act,val,label,on,extra)=>'<button class="chip'+(extra||"")+'" data-act="'+act+'" data-v="'+h(val)+
+    '" aria-pressed="'+(on?"true":"false")+'">'+label+'</button>';
+  const o=['<details class="filterbox panel"'+(st.filterOpen?" open":"")+'><summary>'+
+    '絞り込み'+(filtersOn()?'<span class="fsum">'+h(filterSummary())+'</span>':'<span class="fsum off">指定なし</span>')+
+    '</summary><div class="fgrid">'];
+
+  if(ths.length>1){
+    o.push('<div class="frow"><div class="flabel">映画館</div><div class="datechips">'+
+      chip("fth","","すべて",!f.ths.length)+
+      ths.map(t=>chip("fth",t.id,
+        '<span class="swatch" style="background:'+theaterColor(t.id)+'"></span>'+h(t.name),
+        f.ths.indexOf(t.id)>=0)).join("")+'</div></div>');
+  }
+  if(dates.length){
+    o.push('<div class="frow"><div class="flabel">日付</div><div class="datechips">'+
+      chip("fdate","","いつでも",!f.date)+
+      dates.map(d=>chip("fdate",d,h(dateLabel(d)),f.date===d)).join("")+'</div></div>');
+  }
+  o.push('<div class="frow"><div class="flabel">開始の時間帯</div><div class="datechips">'+
+    chip("fband","","いつでも",!f.bands.length)+
+    BANDS.map(b=>chip("fband",b[0],b[1]+'<small>'+b[2]+'</small>',f.bands.indexOf(b[0])>=0)).join("")+'</div></div>');
+  o.push('<div class="frow"><div class="flabel">上映の長さ</div><div class="datechips">'+
+    chip("flen","","指定なし",!f.len)+
+    LENS.map(l=>chip("flen",l[0],l[1],f.len===l[0])).join("")+'</div></div>');
+  o.push('<div class="frow"><div class="flabel">そのほか</div><div class="datechips">'+
+    chip("funseen","","まだ観ていない作品だけ",f.unseen)+'</div></div>');
+  o.push('<div class="frow fapply"><button class="btn primary big" data-act="fapply">'+
+    'この条件で絞り込む<span class="num">（'+currentList().length+'件）</span></button>'+
+    (filtersOn()?'<button class="btn ghost" data-act="fclear">外す</button>':'')+'</div>');
+  o.push('</div></details>');
+  return o.join("");
+}
+
+function viewFilms(){
+  const o=[];
+  const ths=groupTheaters();
+  const now=nowShowing(), soon=upcoming();
+  const wishKeys=Object.keys(st.wish);
+  o.push('<div class="segbar">'+
+    '<button class="seg" data-act="fmode" data-m="now" aria-pressed="'+(st.filmMode==="now")+'">上映中 '+now.length+'</button>'+
+    '<button class="seg" data-act="fmode" data-m="soon" aria-pressed="'+(st.filmMode==="soon")+'">上映予定 '+soon.length+'</button>'+
+    '<button class="seg" data-act="fmode" data-m="wish" aria-pressed="'+(st.filmMode==="wish")+'">気になる <span id="wcount">'+wishKeys.length+'</span></button>'+
+  '</div>');
+
+  if(st.filmMode==="now"&&!ths.length)
+    return o.join("")+'<div class="empty">このエリアにはまだ映画館がありません。「映画館」タブで登録してください。</div>';
+
+  o.push('<div class="filmbar"><input type="text" id="q" enterkeyhint="search" placeholder="作品名で絞り込む" value="'+h(st.filmQuery)+'">'+
+    (st.filmQuery?'<button class="btn ghost sm" data-act="qclear">×</button>':'')+
+    (wishKeys.length&&st.filmMode==="wish"?'<button class="btn ghost" data-act="clearwish">全部外す</button>':'')+'</div>');
+
+  if(st.filmMode!=="soon") o.push(filterPanel(ths));
+
+  o.push('<div id="flist">'+filmsBody()+'</div>');
+  return o.join("");
+}
+
+/* 検索やチェックのたびに作り直すのはこの中だけ（入力欄は作り直さない） */
+function currentList(){
+  const q=key(st.filmQuery), f=st.filters, seen=watchedKeys();
+  const keep=x=>(!q||key(x.title).includes(q))&&(!f.unseen||!seen.has(x.key));
+
+  if(st.filmMode==="soon") return upcoming().filter(keep);
+
+  const nowList=nowShowing(showingPass);
+  if(st.filmMode==="now")
+    return nowList.filter(x=>keep(x)&&lenPass(x.runtime))
+      .sort((a,b)=>(st.wish[b.key]?1:0)-(st.wish[a.key]?1:0));
+
+  /* 気になる */
+  const nowMap=new Map(nowList.map(x=>[x.key,x]));
+  const soonMap=new Map(upcoming().map(x=>[x.key,x]));
+  const narrow=!!(f.ths.length||f.date||f.bands.length);
+  return Object.keys(st.wish).map(k=>{
+    const n=nowMap.get(k); if(n) return n;
+    if(narrow) return null;            /* 館・日付・時間帯で絞ったら、上映のない作品は出さない */
+    return soonMap.get(k)||{key:k,title:st.wish[k].title};
+  }).filter(x=>x&&keep(x)&&(!x.runtime||lenPass(x.runtime)));
+}
+function filmsBody(){
+  const list=currentList(), o=[];
+  const narrowed=filtersOn()||!!st.filmQuery;
+  o.push('<div class="hitnote">'+list.length+'件'+(narrowed?'<span class="note"> / 絞り込み中</span>':'')+'</div>');
+
+  if(st.filmMode==="soon"){
+    o.push(list.length?renderFilmList(list,"soon")
+      :'<div class="empty">この条件に合う公開予定の作品がありませんでした。</div>');
+    o.push('<p class="note">公開予定は映画.comの公開スケジュールから取り込んだものです（今日から約3か月先まで）。星を付けておくと、その作品が登録した映画館にかかったときプランに入ります。</p>');
+    return o.join("");
+  }
+  if(st.filmMode==="now"){
+    o.push(list.length?renderFilmList(list,"now")
+      :'<div class="empty"><div>この条件で上映している作品がありませんでした。</div>'+
+       (narrowed?'<button class="btn" data-act="fclear">絞り込みを外す</button>':'')+'</div>');
+    return o.join("");
+  }
+  o.push(list.length?renderFilmList(list,"wish")
+    :'<div class="empty">'+(Object.keys(st.wish).length
+      ?'<div>この条件に合う作品がありませんでした。</div>'+(narrowed?'<button class="btn" data-act="fclear">絞り込みを外す</button>':'')
+      :'まだ何も選んでいません。「上映中」か「上映予定」から星を付けてください。')+'</div>');
+  return o.join("");
+}
+/* 一覧だけ描き直す。入力欄はそのままなので、スマホの日本語入力が途切れない */
+function refreshFilms(){
+  const box=document.getElementById("flist");
+  if(!box){ render(); return; }
+  box.innerHTML=filmsBody();
+  const wc=document.getElementById("wcount");
+  if(wc) wc.textContent=Object.keys(st.wish).length;
+  renderChrome();
+}
+
+function renderFilmList(list,mode){
+  const o=['<div class="filmlist">'];
+  const seenKeys=watchedKeys();
+  const limit=st.showAll?list.length:Math.min(list.length,30);
+  let lastDate=null;
+  for(const f of list.slice(0,limit)){
+    const w=st.wish[f.key];
+    const c=catOf(f.key)||(f.id?{id:f.id,title:f.title,date:f.date,synopsis:f.synopsis}:null);
+    if(mode==="soon"&&f.date!==lastDate){ lastDate=f.date; o.push('<div class="datehead">'+h(f.date||"公開日未定")+'</div>'); }
+    const meta=[];
+    if(f.runtime) meta.push('<span class="num">'+f.runtime+'分</span>');
+    if(f.rating!=null) meta.push('<span class="num">★'+f.rating.toFixed(1)+'</span>');
+    if(f.opened) meta.push('<span>'+h(f.opened)+'</span>');
+    if(f.count) meta.push('<span class="num">'+f.count+'回</span>');
+    if(mode==="soon") meta.push('<span class="badge soon">公開前</span>');
+    if(seenKeys.has(f.key)) meta.push('<span class="badge" style="border-color:var(--good);color:var(--good)">観た</span>');
+    if(f.theaters) for(const id of f.theaters){ const t=theaterById(id); if(!t) continue;
+      const u=siteUrl(t);
+      meta.push(u
+        ?'<a class="badge thbadge" style="border-color:'+theaterColor(id)+'" href="'+h(u)+'" target="_blank" rel="noopener">'+h(t.name)+' ↗</a>'
+        :'<span class="badge" style="border-color:'+theaterColor(id)+'">'+h(t.name)+'</span>'); }
+    o.push('<div class="film'+(w?" on":"")+'">'+
+      posterOf(c)+
+      '<div><div class="film-t">'+h(f.title)+'</div>'+
+        '<div class="film-m">'+meta.join("")+'</div>'+
+        (f.synopsis?'<div class="film-s">'+h(f.synopsis)+'…</div>':'')+
+        (c?'<div class="film-m" style="margin-top:5px">'+eigaLink(c)+'</div>':'')+
+      '</div>'+
+      '<div class="film-act">'+
+        '<button class="star'+(w?" on":"")+'" data-act="togglewish" data-key="'+h(f.key)+'" data-title="'+h(f.title)+'" '+
+          'aria-pressed="'+(w?"true":"false")+'" title="気になるに入れる">'+(w?"★":"☆")+'</button>'+
+        (w?'<select data-act="prio" data-key="'+h(f.key)+'">'+
+          [3,2,1].map(p=>'<option value="'+p+'"'+(w.priority===p?" selected":"")+'>'+PRIO[p].label+'</option>').join("")+
+          '</select>':'')+
+        (mode!=="soon"?'<button class="btn ghost sm" data-act="watch" data-key="'+h(f.key)+'" data-title="'+
+          h(f.title)+'" data-rt="'+(f.runtime||0)+'">観た</button>':'')+
+      '</div></div>');
+  }
+  o.push('</div>');
+  if(list.length>limit) o.push('<button class="btn ghost hidden-count" data-act="more">残り '+(list.length-limit)+' 件を表示</button>');
+  if(!list.length) o.push('<div class="note">該当する作品がありません。</div>');
+  return o.join("");
+}
+
+/* --- plan --- */
+/* 今のやり方でプランを組む。くじ引きか、星を付けた作品か */
+function makePlans(d){
+  return buildPlans(d,st.planMode==="random"?randomPool(d,8,st.roll):null);
+}
+function viewPlan(){
+  const o=[];
+  const dates=allDates();
+  if(!dates.length) return '<div class="empty">このエリアにはまだ上映データがありません。「映画館」タブで登録してください。</div>';
+  if(!st.planDate||!dates.includes(st.planDate)) st.planDate=dates[0];
+
+  o.push('<div class="card"><div class="eyebrow">組み方</div>'+
+    '<div class="row gchips" style="margin-top:8px">'+
+      '<button class="chip" data-act="pmode" data-m="random" aria-pressed="'+(st.planMode==="random")+'">くじ引き</button>'+
+      '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる作品から</button>'+
+      (st.planMode==="random"?'<button class="btn sm ghost" data-act="reroll">引き直す</button>':'')+
+    '</div>'+
+    '<p class="note" style="margin-top:8px">'+
+      (st.planMode==="random"
+        ?'その日やっている作品からくじ引きで選んで、続けてまわれる組み合わせにします。'
+        :'星を付けた作品だけで組みます。'+(Object.keys(st.wish).length?'':'いまは星が1つもありません。'))+
+    '</p></div>');
+
+  o.push('<div class="card"><div class="eyebrow">日程</div>'+
+    '<div class="datechips" style="margin-top:8px">'+dates.map(d=>
+      '<button class="chip" data-act="date" data-d="'+d+'" aria-pressed="'+(st.planDate===d)+'">'+dateLabel(d)+'</button>').join("")+'</div>'+
+    '<hr class="stub">'+
+    '<div class="cfg" style="margin-top:12px">'+
+      '<label class="fld">動ける開始<input type="time" id="s-dayStart" value="'+toInput(st.settings.dayStart)+'"></label>'+
+      '<label class="fld">動ける終了<input type="time" id="s-dayEnd" value="'+toInput(st.settings.dayEnd)+'"></label>'+
+      '<label class="fld">上映の間に最低（分）<input type="number" class="num" id="s-buffer" min="0" max="180" step="5" value="'+st.settings.buffer+'"></label>'+
+    '</div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn primary big" data-act="plan">この日のプランを組む</button></div></div>');
+
+  if(st.plans&&st.planFor===st.planDate){
+    const r=st.plans;
+    if(!r.plans.length) o.push('<div class="warnbox">この条件で組める回がありませんでした。活動時間帯を広げるか、上映の間の余裕を短くしてみてください。</div>');
+    r.plans.forEach((p,i)=>o.push(planCard(p,i,r.window)));
+    if(r.capped) o.push('<div class="note">候補が多いため探索を打ち切りました。表示しているのは見つかった中で最良の組み合わせです。</div>');
+    if(r.misses.length) o.push('<div class="panel"><div class="eyebrow">入らなかった作品</div><div class="misses" style="margin-top:8px">'+
+      r.misses.map(m=>'<div><span class="t">'+h(m.title)+'</span> — '+h(m.why)+'</div>').join("")+'</div></div>');
+  }
+  return o.join("");
+}
+
+function planCard(p,i,win){
+  const items=p.items;
+  const barS=Math.min(win[0],items[0].start), barE=Math.max(win[1],items[items.length-1].end);
+  const span=Math.max(1,barE-barS);
+  const segs=items.map(s=>'<div class="dseg" style="left:'+((s.start-barS)/span*100).toFixed(2)+
+    '%;width:'+((s.end-s.start)/span*100).toFixed(2)+'%;background:'+theaterColor(s.theaterId)+
+    '" title="'+h(s.title)+'">'+(s.end-s.start>=70?h(hm(s.start)):"")+'</div>').join("");
+
+  const rows=[];
+  items.forEach((s,k)=>{
+    if(k>0){
+      const prev=items[k-1];
+      const move=transferMin(prev.theaterId,s.theaterId);
+      const wait=s.start-prev.end-move;
+      const bits=[];
+      if(move>0) bits.push("移動 "+move+"分");
+      bits.push(wait>0?"余裕 "+wait+"分":"余裕なし");
+      const a=theaterById(prev.theaterId),b=theaterById(s.theaterId),r=routeOf(a,b);
+      rows.push('<div class="tl-gap"><div class="bar"></div><span class="num">'+h(bits.join(" ＋ "))+'</span>'+
+        (move>0&&r?'<span class="note">'+h(r.how)+'</span>':'')+
+        (move>0&&a&&b?'<a class="btn sm" href="'+mapsUrl(a,b)+'" target="_blank" rel="noopener">経路 ↗</a>':'')+'</div>');
+    }
+    const t=theaterById(s.theaterId);
+    const pr=PRIO[(st.wish[s.key]&&st.wish[s.key].priority)||2];
+    const c=catOf(s.key);
+    rows.push('<div class="tl-item">'+
+      '<div class="tl-time"><span>'+hmLong(s.start)+'</span><span class="to">'+hmLong(s.end)+'</span></div>'+
+      '<div class="tl-body"><div class="tl-title"><span class="swatch" style="background:'+theaterColor(s.theaterId)+'"></span>'+h(s.title)+'</div>'+
+      '<div class="tl-sub"><span>'+theaterName(t)+'</span>'+
+        (s.format?'<span class="badge fmt">'+h(s.format)+'</span>':'')+
+        '<span class="num">'+s.runtime+'分</span>'+
+        (s.est?'<span class="badge fmt" title="映画.comに終了時刻がないため本編＋15分で見積もり">終了は推定</span>':'')+
+        '<span class="badge">'+h(pr.label)+'</span>'+
+        (c?eigaLink(c):'')+
+        '<button class="btn sm" data-act="watch" data-key="'+h(s.key)+'" data-title="'+h(s.title)+
+          '" data-date="'+s.date+'" data-th="'+h(t?t.name:"")+'" data-rt="'+s.runtime+'">観た</button>'+
+      '</div></div></div>');
+  });
+  const watch=items.reduce((a,s)=>a+(s.end-s.start),0);
+  return '<div class="plan'+(i===0?" best":"")+'">'+
+    '<div class="plan-head"><div class="plan-title">案'+(i+1)+
+      (i===0?' <span class="badge" style="border-color:var(--accent);color:var(--accent)">おすすめ</span>':'')+'</div>'+
+    '<div class="plan-stats">'+items.length+'本 ・ 館移動 '+p.moves+'回 ・ 待ち '+p.wait+'分 ・ 劇場にいる時間 '+Math.round(watch/60*10)/10+'h</div></div>'+
+    '<div class="daybar">'+segs+'</div>'+
+    '<div class="daytick"><span>'+hmLong(barS)+'</span><span>'+hmLong(barE)+'</span></div>'+
+    '<div class="tl">'+rows.join("")+'</div></div>';
+}
+
+/* --- theatres --- */
+function dirHits(){
+  if(!st.dir) return '<div class="note dirnote">映画館の一覧を読み込んでいます…</div>';
+  if(!st.dir.length) return '<div class="note dirnote">映画館の一覧を読み込めませんでした。下の貼り付けから登録してください。</div>';
+  let hits,head="";
+  if(st.thQuery.trim()){
+    hits=dirSearch(st.thQuery);
+    if(!hits.length) return '<div class="note dirnote">見つかりませんでした。名前の一部だけ（「ピカデリー」「イオンシネマ」など）でも探せます。</div>';
+  }else if(st.prefPick){
+    hits=dirByPref();
+    head='<div class="note dirnote">'+h(st.prefPick)+'の'+hits.length+'館</div>';
+  }else{
+    return '<div class="note dirnote">上で都道府県を選ぶか、名前を入れてください。関西と首都圏の'+st.dir.length+'館から探せます。</div>';
+  }
+  return head+'<div class="dirlist">'+hits.map(x=>
+    '<button class="dirhit" data-act="addnear" data-n="'+h(x.name)+'"'+(x.added?' disabled':'')+'>'+
+      '<span class="dh"><span class="t">'+h(x.name)+'</span>'+
+      '<span class="s">'+h(x.pref)+(x.area?' ・ '+h(x.area):'')+'</span></span>'+
+      '<span class="go">'+(x.added?"登録済み":"追加")+'</span></button>').join("")+'</div>';
+}
+/* 候補だけ描き直す（入力欄は作り直さないので、日本語入力が切れない） */
+function refreshDir(){
+  const box=document.getElementById("thhits");
+  if(box) box.innerHTML=dirHits(); else render();
+}
+/* --- 住んでいるところを選ぶ（端末の現在地は受け取れないので手で選ぶ） --- */
+let placesWanted=false;
+function wantPlaces(){
+  if(st.places||placesWanted) return;
+  placesWanted=true;
+  loadPlaces().then(function(){ refreshPlaces(); });
+}
+function placeSearch(q){
+  if(!st.places||!st.places.length) return [];
+  const k=key(q);
+  if(k.length<1) return [];
+  const hit=st.places.filter(x=>x.k.indexOf(k)>=0);
+  hit.sort((a,b)=>{
+    const ai=key(a.name).indexOf(k),bi=key(b.name).indexOf(k);
+    const as=ai<0?2:(ai===0?0:1), bs=bi<0?2:(bi===0?0:1);
+    return as-bs||a.name.localeCompare(b.name,"ja");
+  });
+  return hit.slice(0,12);
+}
+function placeHits(){
+  if(st.places===null){ wantPlaces(); return '<div class="note dirnote">市区町村の一覧を読み込んでいます…</div>'; }
+  if(!st.places.length) return '<div class="note dirnote">市区町村の一覧を読み込めませんでした。</div>';
+  if(!st.placeQuery.trim())
+    return '<div class="note dirnote">関西と首都圏の'+st.places.length+'市区町村から選べます。</div>';
+  const hits=placeSearch(st.placeQuery);
+  if(!hits.length) return '<div class="note dirnote">見つかりませんでした。「中京」「吹田」など一部だけでも探せます。</div>';
+  return '<div class="dirlist">'+hits.map(x=>
+    '<button class="dirhit" data-act="setplace" data-n="'+h(x.pref+"|"+x.name)+'">'+
+      '<span class="dh"><span class="t">'+h(x.name)+'</span><span class="s">'+h(x.pref)+'</span></span>'+
+      '<span class="go">'+((homeOf()||{}).name===x.pref+" "+x.name?"選択中":"ここにする")+'</span></button>').join("")+'</div>';
+}
+function refreshPlaces(){
+  const box=document.getElementById("plhits");
+  if(box) box.innerHTML=placeHits(); else render();
+}
+function viewTheaters(){
+  const o=[];
+  const g=st.groups.find(x=>x.id===st.activeGroup);
+  const ths=groupTheaters();
+  o.push('<p class="lead">「'+h(g?g.name:"")+'」でよく行く映画館です。エリアごとにまとめられるので、引っ越し先の館は新しいエリアに入れておけます。</p>');
+  o.push(groupChips());
+  o.push('<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-act="resync">'+
+    (st.syncing?'上映データを更新中…':'上映データを取り直す')+'</button>'+
+    '<span class="note num">'+freshLabel()+'</span></div>');
+
+  if(!ths.length) o.push('<div class="empty"><div>このエリアにはまだ映画館がありません。</div>'+
+    '<div class="note">下の「このエリアに映画館を追加」で名前を入れると、上映スケジュールまで一度に入ります。</div></div>');
+
+  for(const t of ths){
+    const sh=st.showings.filter(s=>s.theaterId===t.id);
+    const ds=[...new Set(sh.map(s=>s.date))].sort();
+    const films=new Set(sh.map(s=>s.key)).size;
+    o.push('<div class="card"><div class="spread"><div>'+
+      '<div class="th-head"><span class="swatch" style="background:'+theaterColor(t.id)+'"></span>'+
+      '<span class="th-name">'+h(t.name)+'</span>'+(t.sample?'<span class="badge sample">取り込み済み</span>':'')+'</div>'+
+      '<div class="th-meta num">'+films+'作品 / '+sh.length+'回 / '+
+      (ds.length?dateLabel(ds[0])+"〜"+dateLabel(ds[ds.length-1]):"データなし")+'</div>'+
+      (!sh.length?'<div class="th-meta" style="color:var(--warn)">上映スケジュールが入っていません。'+
+        (t.eid?'「スケジュール取り込み」を押してください。':'公式サイトのページを貼り付けてください。')+'</div>':'')+
+      (t.address?'<div class="th-meta">'+h(t.address)+'</div>':'')+
+      '<div class="row thlinks">'+theaterLinks(t)+
+        (t.eid?'<button class="btn sm" data-act="pull" data-id="'+t.id+'">スケジュール取り込み</button>':'')+
+        '<button class="btn sm ghost" data-act="editlinks" data-id="'+t.id+'">'+
+        (st.editLinks===t.id?"閉じる":"リンクを編集")+'</button></div>'+
+      '</div>'+
+      '<div class="row">'+
+        (st.groups.length>1?'<select data-act="movegroup" data-id="'+t.id+'">'+
+          st.groups.map(x=>'<option value="'+x.id+'"'+(x.id===t.groupId?" selected":"")+'>'+h(x.name)+'</option>').join("")+'</select>':'')+
+        '<button class="btn ghost" data-act="delth" data-id="'+t.id+'">削除</button>'+
+      '</div></div>'+
+      (st.editLinks===t.id?'<hr class="stub"><div class="cfg urls">'+
+        '<label class="fld">公式サイト（予約ページなど）<input type="url" inputmode="url" spellcheck="false" data-act="setsite" data-id="'+t.id+'" value="'+h(t.site||"")+'" placeholder="https://"></label>'+
+        '<label class="fld">映画.comの劇場ページ<input type="url" inputmode="url" spellcheck="false" data-act="seteiga" data-id="'+t.id+'" value="'+h(t.eiga||"")+'" placeholder="https://eiga.com/theater/..."></label>'+
+        '</div><p class="note">公式サイトは劇場名をタップしたときに開きます。空にすればリンクは消えます。</p>':'')+
+      '</div>');
+  }
+
+  if(ths.length>1){
+    o.push('<div class="panel"><div class="eyebrow">館から館への移動時間</div>'+
+      '<p class="note">ハシゴするときに確保する時間です。京都4館はGoogleマップの公共交通機関のルート（徒歩込みのドアtoドア）をそのまま入れてあります。'+
+      '時間帯で変わるので、気になる区間は「経路」から今の時刻で確認してください。未入力の組み合わせは設定の既定値（'+st.settings.defaultTransfer+'分）を使います。</p>'+
+      '<div class="matrix">'+pairRows(ths)+'</div></div>');
+  }
+
+  o.push('<div class="panel"><div class="eyebrow">このエリアに映画館を追加</div>'+
+    '<p class="note" style="margin:6px 0 8px">都道府県を選ぶとその県の映画館が並びます。名前の一部を入れて探すこともできます。'+
+    '選ぶと、住所・公式サイト・1週間分の上映スケジュールまで一度に入ります。</p>'+
+    '<select id="prefsel">'+prefOptions()+'</select>'+
+    '<input type="text" id="thq" enterkeyhint="search" autocomplete="off" style="margin-top:8px" '+
+      'placeholder="名前で探す（例：ピカデリー、イオンシネマ）" value="'+h(st.thQuery)+'">'+
+    '<div id="thhits">'+dirHits()+'</div></div>');
+
+  /* --- おすすめの基準になる場所 --- */
+  const near=nearby(8,40);
+  const hm=homeOf();
+  o.push('<div class="panel"><div class="eyebrow">「'+h(g?g.name:"")+'」で近くの映画館をおすすめする基準</div>'+
+    '<p class="note" style="margin:6px 0 8px">住んでいるところ（市区町村）を選ぶと、そこから近い映画館を近い順に出します。'+
+    'このアプリは端末の現在地を受け取れないので、場所は一度だけ自分で選びます。'+
+    '選ばないうちは、このエリアに入れた館のどれかに近い順に並びます。基準はエリアごとなので、引っ越し先のエリアには別の場所を選べます。</p>'+
+    (hm?'<div class="row"><span class="badge" style="border-color:var(--accent);color:var(--accent)">'+
+        h(hm.name)+'</span><button class="btn sm ghost" data-act="clrplace">やめる</button></div>':'')+
+    '<input type="text" id="plq" enterkeyhint="search" autocomplete="off" style="margin-top:8px" '+
+      'placeholder="例：中京区、左京区、新宿区、吹田市" value="'+h(st.placeQuery)+'">'+
+    '<div id="plhits">'+placeHits()+'</div>');
+  if(near.origin&&near.list.length){
+    o.push('<hr class="stub"><div class="eyebrow">まだ入れていない近くの館</div><div class="dirlist">'+
+      near.list.map(x=>'<button class="dirhit" data-act="addnear" data-n="'+h(x.name)+'">'+
+        '<span class="dh"><span class="t">'+h(x.name)+'</span>'+
+        '<span class="s">'+nearWhere(x)+' ・ '+h(x.pref)+(x.area?' '+h(x.area):'')+'</span></span>'+
+        '<span class="go">追加</span></button>').join("")+'</div>');
+  }
+  o.push('</div>');
+
+  o.push('<div class="panel"><div class="eyebrow">エリア</div><div class="matrix" style="margin-top:8px">'+
+    st.groups.map(x=>'<div class="matrix-row"><input type="text" data-act="rename" data-id="'+x.id+'" value="'+h(x.name)+'">'+
+      '<span class="note num">'+st.theaters.filter(t=>t.groupId===x.id).length+'館</span>'+
+      (st.groups.length>1?'<button class="btn ghost" data-act="delgroup" data-id="'+x.id+'">削除</button>':'<span></span>')+
+      '</div>').join("")+
+    '</div><div class="row" style="margin-top:10px"><button class="btn" data-act="addgroup">エリアを追加</button></div></div>');
+
+  if(st.msg) o.push('<div class="note">'+h(st.msg)+'</div>');
+  return o.join("");
+}
+function pairRows(ths){
+  const rows=[];
+  for(let i=0;i<ths.length;i++)for(let j=i+1;j<ths.length;j++){
+    const a=ths[i],b=ths[j],pk=pairKey(a.id,b.id),v=st.transfer[pk],r=routeOf(a,b);
+    rows.push('<div class="matrix-row"><span>'+h(a.name)+' ⇄ '+h(b.name)+
+      (r?'<br><span class="note">'+h(r.how)+'</span>':'')+'</span>'+
+      '<span><input type="number" min="0" max="240" step="5" class="num" data-pair="'+pk+'" value="'+
+      (v==null?"":v)+'" placeholder="'+st.settings.defaultTransfer+'"> 分</span>'+
+      '<a class="btn sm" href="'+mapsUrl(a,b)+'" target="_blank" rel="noopener">経路 ↗</a></div>');
+  }
+  return rows.join("");
+}
+
+/* --- みんな（人数・統計・アンケート） --- */
+function rankRows(list,unit){
+  if(!list||!list.length) return '<div class="note" style="padding:10px 14px">まだありません。</div>';
+  const max=list[0][1]||1;
+  return list.map(function(e){
+    return '<div class="nextrow">'+thumb(e[0])+
+      '<div style="min-width:0"><div class="t">'+h(titleOf(e[0]))+'</div>'+
+      '<div class="meter"><i style="width:'+Math.max(4,Math.round(e[1]/max*100))+'%"></i></div></div>'+
+      '<div class="when">'+e[1]+'<small>'+h(unit)+'</small></div></div>';
+  }).join("");
+}
+function viewSurvey(){
+  return '<div class="card" style="padding:24px 18px">'+
+    '<div class="eyebrow">アンケート</div>'+
+    '<p class="lead" style="margin-top:10px">このアプリの、使いにくいところと、'+
+      '「こういう機能が欲しい」を教えてください。</p>'+
+    '<div class="row" style="margin-top:16px">'+
+      '<a class="btn primary big" href="'+FORM_URL+'" target="_blank" rel="noopener">'+
+      'アンケートに答える ↗</a></div>'+
+    '<p class="note" style="margin-top:14px">Googleフォームが開きます。'+
+      '開かないときは、このURLをブラウザに貼ってください。</p>'+
+    '<p class="note num" style="margin-top:4px;overflow-wrap:anywhere">'+FORM_URL+'</p>'+
+  '</div>';
+}
+/* --- settings --- */
+function viewSettings(){
+  return '<div class="card"><div class="eyebrow">既定値</div>'+
+    '<div class="cfg" style="margin-top:12px">'+
+      '<label class="fld">館から館への既定の移動（分）<input type="number" class="num" id="s-defaultTransfer" min="0" max="180" step="5" value="'+st.settings.defaultTransfer+'"></label>'+
+      '<label class="fld">上映の間に最低（分）<input type="number" class="num" id="s-buffer2" min="0" max="180" step="5" value="'+st.settings.buffer+'"></label>'+
+    '</div>'+
+    '<p class="note" style="margin-top:10px">上映時間・作品情報・ポスターは映画.comから取り込んだものです。実際の上映は変更されることがあるので、チケットを取る前に劇場で確認してください。</p></div>'+
+  '<div class="card"><div class="eyebrow">保存先</div>'+
+    (st.cloud.state==="on"
+      ? '<p class="note" style="margin-top:8px">'+(st.cloud.name?h(st.cloud.name)+'さん':'サインイン中のあなた')+
+        'のデータとして保存しています。同じアカウントで開けば、別の端末でも同じ内容になります。'+
+        '他の人がこのページを開いても、その人には自分のデータだけが見えます。</p>'+
+        '<p class="note">同期するのは<b>エリア・気になる作品・優先度・移動時間・設定・観た記録</b>です。'+
+        '映画館ごとの上映スケジュールは量が多いので端末ごとに持ちます（京都4館は自動で読み込まれ、自分で貼った館は端末ごとに貼り直しが必要です）。</p>'
+      : st.cloud.state==="error"
+      ? '<p class="note" style="margin-top:8px">同期に失敗しました。この端末には保存されています。</p>'
+      : '<p class="note" style="margin-top:8px">この端末のブラウザにだけ保存しています。'+
+        'claude.ai にサインインしてこのページを開くと、アカウントごとの保存に切り替わり、別の端末でも同じ内容になります。</p>')+
+  '</div>'+
+  '<div class="card"><div class="eyebrow">データ</div>'+
+    '<p class="note">別の端末に手で移すときは下のJSONをコピーしてください。</p>'+
+    '<textarea id="dump" spellcheck="false">'+h(JSON.stringify({groups:st.groups,activeGroup:st.activeGroup,theaters:st.theaters,showings:st.showings,wish:st.wish,transfer:st.transfer,settings:st.settings,dataVersion:st.dataVersion}))+'</textarea>'+
+    '<div class="row" style="margin-top:8px"><button class="btn" data-act="import">貼り付けた内容を読み込む</button>'+
+    '<button class="btn ghost" data-act="reset">全部消す</button></div></div>';
+}
+
+function render(){
+  ensureGroups();
+  renderChrome();
+  document.getElementById("view").innerHTML=
+    st.tab==="home"?viewHome():
+    st.tab==="films"?viewFilms():
+    st.tab==="plan"?viewPlan():
+    st.tab==="watched"?viewWatched():
+    st.tab==="theaters"?viewTheaters():
+    st.tab==="survey"?viewSurvey():viewSettings();
+}
+
+/* -------------------------------------------------------------- events */
+document.addEventListener("click",function(ev){
+  const tb=ev.target.closest("button.tab[data-tab]");
+  if(tb){ st.tab=tb.dataset.tab; st.msg=null; st.showAll=false; render(); return; }
+  const el=ev.target.closest("[data-act]");
+  if(!el||el.tagName==="SELECT"||el.tagName==="INPUT") return;
+  const act=el.dataset.act;
+
+  if(act==="go"){
+    st.tab=el.dataset.tab;
+    if(el.dataset.m) st.filmMode=el.dataset.m;
+    st.showAll=false; st.filmQuery=""; st.msg=null; render(); return;
+  }
+  if(act==="reroll"){ st.roll++; st.plans=null; render(); return; }
+  if(act==="pmode"){ st.planMode=el.dataset.m; st.plans=null; render(); return; }
+  if(act==="openplan"){
+    const dd=el.dataset.d;
+    st.tab="plan"; st.planDate=dd; st.planFor=dd; st.plans=makePlans(dd);
+    save(); render(); return;
+  }
+  if(act==="fmode"){ st.filmMode=el.dataset.m; st.showAll=false; st.filmQuery=""; render(); return; }
+  if(act==="more"){ st.showAll=true; refreshFilms(); return; }
+  if(act==="qclear"){ st.filmQuery=""; st.showAll=false; render(); return; }
+  if(act==="fth"||act==="fband"){
+    const fld=act==="fth"?"ths":"bands", v=el.dataset.v||"", arr=st.filters[fld];
+    if(!v) st.filters[fld]=[];
+    else{ const i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); }
+    st.showAll=false; st.filterOpen=true; render(); return;
+  }
+  if(act==="fdate"){ st.filters.date=el.dataset.v||""; st.showAll=false; st.filterOpen=true; render(); return; }
+  if(act==="flen"){ st.filters.len=el.dataset.v||""; st.showAll=false; st.filterOpen=true; render(); return; }
+  if(act==="funseen"){ st.filters.unseen=!st.filters.unseen; st.showAll=false; st.filterOpen=true; render(); return; }
+  if(act==="fclear"){
+    st.filters={ths:[],date:"",bands:[],len:"",unseen:false};
+    st.filmQuery=""; st.showAll=false; render(); return;
+  }
+  if(act==="fapply"){
+    st.filterOpen=false; st.showAll=false; render();
+    const b=document.getElementById("flist");
+    if(b&&b.scrollIntoView) b.scrollIntoView({block:"start",behavior:"smooth"});
+    return;
+  }
+  if(act==="togglewish"){
+    const k=el.dataset.key;
+    if(st.wish[k]) delete st.wish[k];
+    else st.wish[k]={title:el.dataset.title||k,priority:2,at:new Date().toISOString()};
+    st.plans=null; save();
+    if(st.tab==="films") refreshFilms(); else render();
+    return;
+  }
+  if(act==="clearwish"){ st.wish={}; st.plans=null; save(); render(); return; }
+  if(act==="watch"){
+    addWatched({key:el.dataset.key||"",title:el.dataset.title||"",
+      date:el.dataset.date||todayISO(),theater:el.dataset.th||"",
+      runtime:+el.dataset.rt||0});
+    render(); return;
+  }
+  if(act==="wadd"){
+    const t=(document.getElementById("w-title").value||"").trim();
+    st.addOpen=true;
+    if(!t){ st.msg="作品名を入れてください。"; render(); return; }
+    const known=nowShowing().find(x=>x.key===key(t));
+    addWatched({key:key(t),title:t,
+      date:document.getElementById("w-date").value||todayISO(),
+      theater:(document.getElementById("w-th").value||"").trim(),
+      runtime:+document.getElementById("w-rt").value||(known?known.runtime:0)});
+    st.msg="「"+t+"」を記録しました。";
+    render(); return;
+  }
+  if(act==="wrate"){
+    const w=st.watched.find(x=>x.id===el.dataset.id);
+    if(w){ const r=+el.dataset.r; w.rating=(w.rating===r?0:r); save(); render(); }
+    return;
+  }
+  if(act==="wdel"){
+    st.watched=st.watched.filter(x=>x.id!==el.dataset.id); save(); render(); return;
+  }
+  if(act==="date"){ st.planDate=el.dataset.d; st.plans=null; render(); return; }
+  if(act==="plan"){ readPlanInputs(); st.planFor=st.planDate; st.plans=makePlans(st.planDate); save(); render(); return; }
+  if(act==="setgroup"){
+    st.activeGroup=el.dataset.id; st.plans=null; st.showAll=false; st.msg=null;
+    save(); render(); return;
+  }
+  if(act==="resync"){
+    st.msg=null; st.syncing=true; render();
+    refreshAllSched().then(function(){ render(); });
+    return;
+  }
+  if(act==="setplace"){
+    const parts=String(el.dataset.n||"").split("|");
+    const p=(st.places||[]).find(x=>x.pref===parts[0]&&x.name===parts[1]);
+    if(p){
+      setHome({name:p.pref+" "+p.name,lat:p.lat,lng:p.lng});
+      st.placeQuery="";
+      save(); render();
+    }
+    return;
+  }
+  if(act==="clrplace"){ setHome(null); save(); render(); return; }
+  if(act==="addnear"){
+    const name=String(el.dataset.n||"");
+    const e=(st.dir||[]).find(x=>x.name===name);
+    if(e){
+      const t=addFromDir(e,st.activeGroup);
+      st.target=t.id; st.parsed=null; st.plans=null;
+      st.msg=t.name+" の上映スケジュールを読み込んでいます…";
+      save(); render();
+      pullSched(t).then(function(p){ st.msg=pullMsg(t,p); save(); render(); });
+    }
+    return;
+  }
+  if(act==="pull"){
+    const t=theaterById(el.dataset.id);
+    if(t){
+      st.msg=t.name+" の上映スケジュールを読み込んでいます…"; render();
+      pullSched(t).then(function(p){ st.msg=pullMsg(t,p); save(); render(); });
+    }
+    return;
+  }
+  if(act==="editlinks"){ st.editLinks=(st.editLinks===el.dataset.id)?null:el.dataset.id; render(); return; }
+  if(act==="reloadbundled"){ loadBundled(true); return; }
+  if(act==="delth"){ removeTheater(el.dataset.id); st.plans=null; save(); render(); return; }
+  if(act==="addgroup"){
+    const g={id:uid(),name:"新しいエリア"}; st.groups.push(g); st.activeGroup=g.id;
+    st.tab="theaters"; st.plans=null; save(); render(); return;
+  }
+  if(act==="delgroup"){
+    const id=el.dataset.id;
+    for(const t of st.theaters.filter(t=>t.groupId===id)) removeTheater(t.id);
+    st.groups=st.groups.filter(g=>g.id!==id);
+    if(st.activeGroup===id) st.activeGroup=st.groups[0]?st.groups[0].id:null;
+    st.plans=null; save(); render(); return;
+  }
+  if(act==="import"){
+    try{
+      const d=JSON.parse(document.getElementById("dump").value);
+      if(!Array.isArray(d.theaters)) throw 0;
+      st.theaters=d.theaters; st.showings=d.showings||[]; st.wish=d.wish||{};
+      st.transfer=d.transfer||{}; Object.assign(st.settings,d.settings||{});
+      st.groups=d.groups||[]; st.activeGroup=d.activeGroup||null; st.dataVersion=d.dataVersion||DATA_VERSION;
+      st.plans=null; save(); st.tab="theaters"; st.msg="読み込みました。"; render();
+    }catch(e){ st.msg="JSONを読み取れませんでした。"; render(); }
+    return;
+  }
+  if(act==="reset"){
+    st.theaters=[];st.showings=[];st.wish={};st.transfer={};st.groups=[];st.activeGroup=null;
+    st.plans=null;st.parsed=null;st.paste="";st.dataVersion=0;
+    save(); st.tab="theaters"; render(); return;
+  }
+});
+
+document.addEventListener("change",function(ev){
+  const t=ev.target;
+  if(t.id==="grp"){ st.activeGroup=t.value; st.plans=null; st.showAll=false; save(); render(); return; }
+  if(t.id==="prefsel"){ st.prefPick=t.value; st.thQuery=""; render(); return; }
+  if(t.dataset.act==="prio"){ const k=t.dataset.key;
+    if(st.wish[k]){ st.wish[k].priority=+t.value; st.plans=null; save(); render(); } return; }
+  if(t.dataset.act==="setsite"||t.dataset.act==="seteiga"){
+    const th=theaterById(t.dataset.id);
+    if(th){
+      const u=safeUrl(t.value);
+      if(t.value.trim()&&!u){ st.msg="URLは http:// か https:// から始めてください。"; render(); return; }
+      if(t.dataset.act==="setsite") th.site=u; else th.eiga=u;
+      st.msg=null; save(); render();
+    }
+    return; }
+  if(t.dataset.act==="movegroup"){ const th=theaterById(t.dataset.id);
+    if(th){ th.groupId=t.value; st.plans=null; save(); render(); } return; }
+  if(t.dataset.act==="rename"){ const g=st.groups.find(x=>x.id===t.dataset.id);
+    if(g){ g.name=t.value.trim()||"エリア"; save(); renderChrome(); } return; }
+  if(t.dataset.act==="wnote"){ const w=st.watched.find(x=>x.id===t.dataset.id);
+    if(w){ w.note=t.value; save(); } return; }
+  if(t.dataset.pair){ const v=t.value.trim();
+    if(v==="") delete st.transfer[t.dataset.pair]; else st.transfer[t.dataset.pair]=Math.max(0,+v||0);
+    st.plans=null; save(); return; }
+  if(t.id==="s-defaultTransfer"){ st.settings.defaultTransfer=Math.max(0,+t.value||0); st.plans=null; save(); return; }
+  if(t.id==="s-buffer2"){ st.settings.buffer=Math.max(0,+t.value||0); st.plans=null; save(); return; }
+  if(t.id==="s-dayStart"||t.id==="s-dayEnd"||t.id==="s-buffer"){ readPlanInputs(); save(); return; }
+});
+
+/* 日本語入力の変換中は一覧を作り直さない（スマホで文字が消える・変換が切れるため） */
+let composing=false;
+const isLive=t=>t&&(t.id==="q"||t.id==="thq"||t.id==="plq");
+function liveRefresh(t){
+  if(t.id==="q"){ st.filmQuery=t.value; st.showAll=false; refreshFilms(); }
+  else if(t.id==="plq"){ st.placeQuery=t.value; refreshPlaces(); }
+  else{ st.thQuery=t.value; refreshDir(); }
+}
+document.addEventListener("compositionstart",function(ev){ if(isLive(ev.target)) composing=true; });
+document.addEventListener("compositionend",function(ev){
+  if(!isLive(ev.target)) return;
+  composing=false; liveRefresh(ev.target);
+});
+document.addEventListener("input",function(ev){
+  const t=ev.target;
+  if(isLive(t)){
+    if(t.id==="q"){ st.filmQuery=t.value; st.showAll=false; }
+    else if(t.id==="plq") st.placeQuery=t.value;
+    else st.thQuery=t.value;
+    if(!composing) liveRefresh(t);   /* 入力欄そのものは作り直さないので、カーソルも日本語入力も崩れない */
+    return;
+  }
+  if(t.dataset.act==="wnote"){   /* メモは打った端から保存する（画面を離れても消えない） */
+    const w=st.watched.find(x=>x.id===t.dataset.id);
+    if(w){ w.note=t.value; saveSoon(); }
+    return;
+  }
+});
+/* 開閉の状態を覚えておく（記録フォームや絞り込みが勝手に閉じないように） */
+document.addEventListener("toggle",function(ev){
+  const t=ev.target;
+  if(t.classList&&t.classList.contains("filterbox")) st.filterOpen=t.open;
+  if(t.classList&&t.classList.contains("addbox")) st.addOpen=t.open;
+},true);
+
+function readPlanInputs(){
+  const a=document.getElementById("s-dayStart"),b=document.getElementById("s-dayEnd"),c=document.getElementById("s-buffer");
+  if(a&&a.value) st.settings.dayStart=toMin(a.value);
+  if(b&&b.value) st.settings.dayEnd=toMin(b.value);
+  if(c) st.settings.buffer=Math.max(0,+c.value||0);
+}
+
+/* ---------------------------------------------------------------- boot */
+function loadBundled(replace){
+  ensureGroups();
+  const target=st.groups[0].id;
+  st.msg="映画.comから取り込んだ京都4館のデータを読み込んでいます…";
+  render();
+  return loadSched("26")
+    .then(d=>{
+      if(!d) throw 0;
+      if(replace) for(const t of st.theaters.filter(x=>x.sample)) removeTheater(t.id);
+      const ids=[];
+      for(const b of BUNDLED){
+        const p=schedOf(d,b.eid);
+        if(!p) continue;
+        const t=addTheater(p,target,true,b.id,b);
+        t.pref=b.pref; t.eid=b.eid;
+        ids.push(t.id);
+      }
+      for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+        const r=routeOf(theaterById(ids[i]),theaterById(ids[j]));
+        if(r) st.transfer[pairKey(ids[i],ids[j])]=r.min;
+      }
+      st.activeGroup=target;
+      if(!Object.keys(st.wish).length){   /* 初回だけ、見本としていくつか星を付ける */
+        const cat=nowShowing();
+        for(const w of START_WISH){
+          const f=cat.find(x=>x.key===key(w[0]));
+          if(f) st.wish[f.key]={title:f.title,priority:w[1]};
+        }
+      }
+      st.parsed=null; st.paste=""; st.plans=null; st.dataVersion=DATA_VERSION;
+      st.msg="TOHOシネマズ二条・MOVIX京都・T・ジョイ京都・出町座の4館を「"+st.groups[0].name+"」に入れました。";
+      save(); render();
+    })
+    .catch(()=>{ st.msg="取り込み済みデータを読み込めませんでした。劇場ページを貼り付けて登録してください。"; render(); });
+}
+
+const had=load();
+ensureGroups();
+if(had) st.syncing=true;        /* 開いた直後から「更新中」と出す */
+render();
+loadCatalog()
+  .then(function(){
+    if(!had) return loadBundled(false);
+    if(st.dataVersion!==DATA_VERSION) return loadBundled(true);
+    render();
+  })
+  .then(function(){ return loadDir(); })          /* おすすめと名前検索で使う */
+  .then(function(){ fillCoords(); })              /* 先に一覧が来ていても取りこぼさない */
+  .then(function(){ return refreshAllSched(); })  /* 開くたびに上映データを取り直す */
+  .then(function(){ render(); return initCloud(); })
+  .catch(function(){ st.syncing=false; render(); });
+loadDir().then(function(){ if(st.tab==="theaters") render(); });
+})();
+</script>
+
+</body></html>
