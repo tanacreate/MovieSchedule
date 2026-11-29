@@ -235,6 +235,8 @@ details.filterbox[open]>summary::before{content:"▾"}
 .star.mini{width:36px;height:36px;font-size:1rem;flex:none}
 .star{touch-action:manipulation}
 .notelist{margin:12px 0 0;padding-left:1.25em;display:flex;flex-direction:column;gap:7px;font-size:.9rem;line-height:1.6}
+.msgbar{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--r);padding:10px 13px;justify-content:space-between;gap:10px}
+.msgbar .note{color:var(--fg)}
 .statusbar{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--fg-faint);align-items:center}
 /* watched log */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);
@@ -332,7 +334,7 @@ const st={
   places:null, placeQuery:"",
   schedBuilt:"", syncing:false, syncMsg:"",
   roll:0, planMode:"random", logYear:"", noteIdx:0,
-  fresh:false, cloudChecked:false,
+  fresh:false, cloudChecked:false, undoWish:null,
   db:null
 };
 /* 「住んでいるところ」はエリアごとに持つ（引っ越したら新しいエリアに別の拠点） */
@@ -926,7 +928,8 @@ const NOTES=[
     "今日のハシゴの1本ごとに★を出した",
     "ホームのハシゴは1案だけにして、案の切り替えと日程はプランのタブに寄せた",
     "プランのタブは、開いたらそのまま案が出るようにした",
-    "このパッチノートを足した"
+    "このパッチノートを足した",
+    "★を押したとき、入れたか外したかを文字で出すようにした（外したときは「戻す」も）"
   ]},
   {d:"2026-11-30（2回目）", items:[
     "ホームのハシゴに、組み方と時間の欄を付けた",
@@ -1023,6 +1026,8 @@ function viewHome(){
     '<div class="hero-sub freshline">'+freshLabel()+'</div></div>'+
     '<div class="row"><button class="btn sm" data-act="go" data-tab="films">作品を探す</button>'+
     '<button class="btn sm" data-act="go" data-tab="theaters">映画館</button></div></div>');
+  if(st.msg) o.push('<div class="row msgbar"><span class="note">'+h(st.msg)+'</span>'+
+    (st.undoWish?'<button class="btn sm" data-act="undowish">戻す</button>':'')+'</div>');
 
   if(!ths.length){
     o.push('<div class="hcard"><div class="hcard-h"><span class="t">映画館</span></div>'+
@@ -1828,11 +1833,22 @@ document.addEventListener("click",function(ev){
     return;
   }
   if(act==="togglewish"){
-    const k=el.dataset.key;
-    if(st.wish[k]) delete st.wish[k];
-    else st.wish[k]={title:el.dataset.title||k,priority:2,at:new Date().toISOString()};
+    const k=el.dataset.key, nm=el.dataset.title||k;
+    if(st.wish[k]){
+      st.undoWish={k:k,v:st.wish[k]}; delete st.wish[k];
+      st.msg="「"+nm+"」を気になるから外しました。";
+    }else{
+      st.wish[k]={title:nm,priority:2,at:new Date().toISOString()};
+      st.undoWish=null; st.msg="「"+nm+"」を気になるに入れました。";
+    }
     st.plans=null; save();
     if(st.tab==="films") refreshFilms(); else render();
+    return;
+  }
+  if(act==="undowish"){
+    if(st.undoWish){ st.wish[st.undoWish.k]=st.undoWish.v;
+      st.msg="「"+(st.undoWish.v.title||st.undoWish.k)+"」を戻しました。"; st.undoWish=null;
+      st.plans=null; save(); render(); }
     return;
   }
   if(act==="clearwish"){ st.wish={}; st.plans=null; save(); render(); return; }
