@@ -363,6 +363,8 @@ let cloudTimer=null;
 async function useCap(n){
   try{ return (window.claude&&window.claude.use)?await window.claude.use(n):null; }catch(e){ return null; }
 }
+/* GitHub Pages に置いたWeb版かどうか（Claudeの仕組みが一切ない側） */
+function isWebVersion(){ return !(window.claude&&window.claude.use); }
 function cloudPayload(){
   return {
     v:1, updatedAt:st.updatedAt||new Date().toISOString(),
@@ -1638,6 +1640,10 @@ function viewSettings(){
         '映画館ごとの上映スケジュールは量が多いので端末ごとに持ちます（京都4館は自動で読み込まれ、自分で貼った館は端末ごとに貼り直しが必要です）。</p>'
       : st.cloud.state==="error"
       ? '<p class="note" style="margin-top:8px">同期に失敗しました。この端末には保存されています。</p>'
+      : isWebVersion()   /* Web版にはそもそも同期の仕組みがないので、別の案内を出す */
+      ? '<p class="note" style="margin-top:8px">この端末のブラウザにだけ保存しています。'+
+        'Web版には端末どうしの同期がありません。スマホとパソコンで同じ内容にしたいときは、'+
+        '下のJSONをコピーして移してください。</p>'
       : '<p class="note" style="margin-top:8px">この端末のブラウザにだけ保存しています。'+
         'claude.ai にサインインしてこのページを開くと、アカウントごとの保存に切り替わり、別の端末でも同じ内容になります。</p>')+
   '</div>'+
