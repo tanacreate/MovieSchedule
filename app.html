@@ -235,8 +235,11 @@ details.filterbox[open]>summary::before{content:"▾"}
 .star.mini{width:36px;height:36px;font-size:1rem;flex:none}
 .star{touch-action:manipulation}
 .notelist{margin:12px 0 0;padding-left:1.25em;display:flex;flex-direction:column;gap:7px;font-size:.9rem;line-height:1.6}
-.msgbar{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--r);padding:10px 13px;justify-content:space-between;gap:10px}
-.msgbar .note{color:var(--fg)}
+/* お知らせは本文の上に浮かせる（差し込むと、その分だけ画面が動くので） */
+#toast{position:fixed;z-index:50;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.toast{max-width:600px;margin:0 auto;pointer-events:auto;display:flex;align-items:center;gap:10px;justify-content:space-between;
+  background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);box-shadow:var(--shadow);padding:11px 13px}
+.toast .note{color:var(--fg);font-size:.86rem;min-width:0}
 .statusbar{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--fg-faint);align-items:center}
 /* watched log */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);
@@ -281,6 +284,7 @@ details.addbox>summary::before{content:"＋ ";color:var(--accent)}
 <main>
   <section id="view"></section>
 </main>
+<div id="toast"></div>
 
 <script>
 (function(){
@@ -334,7 +338,7 @@ const st={
   places:null, placeQuery:"",
   schedBuilt:"", syncing:false, syncMsg:"",
   roll:0, planMode:"random", logYear:"", noteIdx:0,
-  fresh:false, cloudChecked:false, undoWish:null,
+  fresh:false, cloudChecked:false, undoWish:null, move:null, moveLink:"",
   db:null
 };
 /* 「住んでいるところ」はエリアごとに持つ（引っ越したら新しいエリアに別の拠点） */
@@ -918,6 +922,81 @@ function buildPlans(date,pool){
   return {plans:picked,misses:misses,capped:capped,window:[winS,winE]};
 }
 
+/* ------------------------------------------------- 引き継ぎ（端末・版をまたぐ）
+   Web版にはサーバーがないので、自動では同期できない。中身をそのまま
+   リンクに入れて渡す。Claude版とWeb版のどちらからでも作れて、どちらでも
+   読める。リンクの中身は端末の中だけで作られ、どこにも送られない。      */
+const WEB_URL="https://tanacreate.github.io/MovieSchedule/";
+function moveData(){
+  return {v:1, at:new Date().toISOString(),
+    groups:st.groups, activeGroup:st.activeGroup, wish:st.wish, transfer:st.transfer,
+    settings:st.settings, watched:st.watched, dataVersion:st.dataVersion,
+    theaters:st.theaters.map(t=>({id:t.id,name:t.name,address:t.address||"",groupId:t.groupId,
+      sample:!!t.sample,site:t.site||"",eiga:t.eiga||"",pref:t.pref||"",eid:t.eid||"",
+      lat:(typeof t.lat==="number"?t.lat:null),lng:(typeof t.lng==="number"?t.lng:null)}))};
+}
+function packMove(o){
+  const b=new TextEncoder().encode(JSON.stringify(o));
+  let bin=""; for(const x of b) bin+=String.fromCharCode(x);
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function unpackMove(code){
+  const bin=atob(String(code).replace(/-/g,"+").replace(/_/g,"/"));
+  const b=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(b));
+}
+function moveLink(){ return WEB_URL+"#move="+packMove(moveData()); }
+/* 貼られたものがリンクでもコードでも読む */
+function readMoveText(v){
+  const m=/move=([A-Za-z0-9_\-]+)/.exec(String(v||""));
+  const code=m?m[1]:String(v||"").trim();
+  if(!code) return null;
+  try{ const d=unpackMove(code); return (d&&Array.isArray(d.theaters))?d:null; }catch(e){ return null; }
+}
+function applyMove(d){
+  if(!d) return false;
+  if(Array.isArray(d.groups)&&d.groups.length) st.groups=d.groups;
+  if(d.activeGroup) st.activeGroup=d.activeGroup;
+  st.theaters=(d.theaters||[]).map(t=>Object.assign({},t,{missing:true}));
+  st.wish=d.wish||{}; st.transfer=d.transfer||{};
+  Object.assign(st.settings,d.settings||{});
+  st.watched=Array.isArray(d.watched)?d.watched:[];
+  st.showings=[]; st.plans=null; st.move=null;
+  save(); st.syncing=true; render();
+  refreshAllSched().then(function(){ save(false); render(); });
+  return true;
+}
+function moveCard(){
+  const d=st.move;
+  if(!d) return "";
+  const n=(d.theaters||[]).length, w=Object.keys(d.wish||{}).length, g=(d.watched||[]).length;
+  return '<div class="card" style="border-color:var(--accent)"><div class="eyebrow">別の端末から</div>'+
+    '<p class="lead" style="margin-top:8px">映画館'+n+'館・気になる'+w+'本・観た記録'+g+'件が読み込めます。'+
+    'いまこの端末に入っている内容は置き換わります。</p>'+
+    '<div class="row" style="margin-top:14px">'+
+    '<button class="btn primary" data-act="movedo">読み込む</button>'+
+    '<button class="btn ghost" data-act="movecancel">やめる</button></div></div>';
+}
+function copyText(t){
+  function legacy(){
+    try{
+      const ta=document.createElement("textarea");
+      ta.value=t; ta.setAttribute("readonly","");
+      ta.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,t.length);
+      const ok=document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){ return false; }
+  }
+  return new Promise(function(res,rej){
+    const fall=function(){ legacy()?res():rej(); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(res,fall);
+    else fall();
+  });
+}
+
 /* ---------------------------------------------------------- パッチノート
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
@@ -929,7 +1008,10 @@ const NOTES=[
     "ホームのハシゴは1案だけにして、案の切り替えと日程はプランのタブに寄せた",
     "プランのタブは、開いたらそのまま案が出るようにした",
     "このパッチノートを足した",
-    "★を押したとき、入れたか外したかを文字で出すようにした（外したときは「戻す」も）"
+    "★を押したとき、入れたか外したかを文字で出すようにした（外したときは「戻す」も）",
+    "お知らせを下に浮かせて、押しても画面の位置が動かないようにした",
+    "はじめて使うときの都道府県選びを、ホームのいちばん上に置いた",
+    "引き継ぎリンクを足した。ほかの端末にも、Claude版とWeb版のあいだにも移せる"
   ]},
   {d:"2026-11-30（2回目）", items:[
     "ホームのハシゴに、組み方と時間の欄を付けた",
@@ -1005,11 +1087,14 @@ function groupChips(){
 }
 function viewHome(){
   /* まだ1館もないときは、まずそこから（京都の4館を勝手に入れない） */
-  if(!st.theaters.length) return '<div class="card"><div class="eyebrow">はじめに</div>'+
+  if(!st.theaters.length) return moveCard()+'<div class="card"><div class="eyebrow">はじめに</div>'+
     '<p class="lead" style="margin-top:10px">よく行く映画館を選んでください。'+
-    '都道府県から選ぶと、その映画館の1週間ぶんの上映スケジュールがそのまま入ります。</p>'+
-    '<div class="row" style="margin-top:16px">'+
-    '<button class="btn primary big" data-act="go" data-tab="theaters">映画館を選ぶ</button></div>'+
+    '都道府県を選ぶとその県の映画館が並びます。選ぶと、住所も公式サイトも'+
+    '1週間ぶんの上映スケジュールも、まとめて入ります。</p>'+
+    '<select id="prefsel" style="margin-top:12px">'+prefOptions()+'</select>'+
+    '<input type="text" id="thq" enterkeyhint="search" autocomplete="off" style="margin-top:8px" '+
+      'placeholder="名前で探す（例：ピカデリー、イオンシネマ）" value="'+h(st.thQuery)+'">'+
+    '<div id="thhits">'+dirHits()+'</div>'+
     (st.cloudChecked?'':'<p class="note" style="margin-top:12px">前に使ったことがあるなら、'+
       '読み込み中かもしれません。少し待ってみてください。</p>')+'</div>';
   const o=[];
@@ -1019,6 +1104,7 @@ function viewHome(){
   const wishKeys=Object.keys(st.wish);
   const d=new Date();
 
+  o.push(moveCard());
   o.push('<div class="hero"><div><div class="hero-date">'+
     (d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）</div>'+
     '<div class="hero-sub">'+h(g?g.name:"")+' ・ 映画館 '+ths.length+'館 ・ 気になる '+wishKeys.length+'本'+
@@ -1026,8 +1112,6 @@ function viewHome(){
     '<div class="hero-sub freshline">'+freshLabel()+'</div></div>'+
     '<div class="row"><button class="btn sm" data-act="go" data-tab="films">作品を探す</button>'+
     '<button class="btn sm" data-act="go" data-tab="theaters">映画館</button></div></div>');
-  if(st.msg) o.push('<div class="row msgbar"><span class="note">'+h(st.msg)+'</span>'+
-    (st.undoWish?'<button class="btn sm" data-act="undowish">戻す</button>':'')+'</div>');
 
   if(!ths.length){
     o.push('<div class="hcard"><div class="hcard-h"><span class="t">映画館</span></div>'+
@@ -1224,7 +1308,7 @@ function viewWatched(){
     '<div class="row" style="margin-top:10px">'+
       '<input type="text" id="w-title" list="w-titles" placeholder="作品名" style="flex:1 1 200px">'+
       '<button class="btn primary" data-act="wadd">足す</button>'+
-      (st.msg?'<span class="note">'+h(st.msg)+'</span>':'')+'</div>'+
+      '</div>'+
     '<datalist id="w-titles">'+titles.map(t=>'<option value="'+h(t)+'">').join("")+'</datalist>'+
     '<details class="addbox" style="margin-top:12px"'+(st.addOpen?" open":"")+'>'+
       '<summary>観た日や映画館も入れる</summary>'+
@@ -1701,7 +1785,6 @@ function viewTheaters(){
       '</div>').join("")+
     '</div><div class="row" style="margin-top:10px"><button class="btn" data-act="addgroup">エリアを追加</button></div></div>');
 
-  if(st.msg) o.push('<div class="note">'+h(st.msg)+'</div>');
   return o.join("");
 }
 function pairRows(ths){
@@ -1765,8 +1848,21 @@ function viewSettings(){
       : '<p class="note" style="margin-top:8px">この端末のブラウザにだけ保存しています。'+
         'claude.ai にサインインしてこのページを開くと、アカウントごとの保存に切り替わり、別の端末でも同じ内容になります。</p>')+
   '</div>'+
+  '<div class="card"><div class="eyebrow">ほかの端末・Web版に移す</div>'+
+    '<p class="note" style="margin-top:6px">リンクを作って、もう一方の端末で開いてください。'+
+    'Claude版とWeb版のあいだも、これで移せます。リンクはこの端末の中で作られ、どこにも送られません。</p>'+
+    '<div class="row" style="margin-top:10px">'+
+      '<button class="btn primary" data-act="mklink">引き継ぎリンクを作る</button>'+
+      (st.moveLink?'<button class="btn" data-act="cplink">コピー</button>':'')+'</div>'+
+    (st.moveLink?'<textarea id="movelink" readonly spellcheck="false" style="margin-top:8px;min-height:80px">'+
+      h(st.moveLink)+'</textarea>':'')+
+    '<hr class="stub">'+
+    '<p class="note" style="margin-top:10px">受け取る側：もらったリンク（またはコード）を貼って読み込みます。</p>'+
+    '<input type="text" id="movein" placeholder="リンクを貼る" style="margin-top:8px;width:100%">'+
+    '<div class="row" style="margin-top:8px"><button class="btn" data-act="moveread">読み込む</button></div>'+
+  '</div>'+
   '<div class="card"><div class="eyebrow">データ</div>'+
-    '<p class="note">別の端末に手で移すときは下のJSONをコピーしてください。</p>'+
+    '<p class="note">中身をそのまま見たいときや、手で移すときはこちらのJSONを。</p>'+
     '<textarea id="dump" spellcheck="false">'+h(JSON.stringify({groups:st.groups,activeGroup:st.activeGroup,theaters:st.theaters,showings:st.showings,wish:st.wish,transfer:st.transfer,settings:st.settings,dataVersion:st.dataVersion}))+'</textarea>'+
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="import">貼り付けた内容を読み込む</button>'+
     '<button class="btn ghost" data-act="reset">全部消す</button></div></div>';
@@ -1787,6 +1883,18 @@ function render(){
     st.tab==="survey"?viewSurvey():
     st.tab==="notes"?viewNotes():viewSettings();
   if(window.scrollY!==y) window.scrollTo(0,y);
+  paintToast();
+}
+/* お知らせだけ描き直す（本文は作り直さないので、画面が動かない） */
+let toastTimer=null;
+function paintToast(){
+  const box=document.getElementById("toast");
+  if(!box) return;
+  box.innerHTML=st.msg?('<div class="toast"><span class="note">'+h(st.msg)+'</span>'+
+    (st.undoWish?'<button class="btn sm" data-act="undowish">戻す</button>':'')+
+    '<button class="btn ghost sm" data-act="closemsg" aria-label="閉じる">✕</button></div>'):'';
+  clearTimeout(toastTimer);
+  if(st.msg) toastTimer=setTimeout(function(){ st.msg=null; st.undoWish=null; paintToast(); },7000);
 }
 
 /* -------------------------------------------------------------- events */
@@ -1845,6 +1953,25 @@ document.addEventListener("click",function(ev){
     if(st.tab==="films") refreshFilms(); else render();
     return;
   }
+  if(act==="mklink"){ st.moveLink=moveLink(); render(); return; }
+  if(act==="cplink"){
+    copyText(st.moveLink||moveLink())
+      .then(function(){ st.msg="引き継ぎリンクをコピーしました。"; paintToast(); })
+      .catch(function(){ st.msg="コピーできませんでした。枠の中の文字を選んでコピーしてください。"; paintToast(); });
+    return;
+  }
+  if(act==="moveread"){
+    const el2=document.getElementById("movein");
+    const d=readMoveText(el2&&el2.value);
+    if(!d){ st.msg="読み取れませんでした。リンク全部を貼ってください。"; paintToast(); return; }
+    st.move=d; st.tab="home"; toTop=true; render(); return;   /* 確認はホームに出る */
+  }
+  if(act==="movedo"){
+    if(applyMove(st.move)){ st.tab="home"; st.msg="読み込みました。"; render(); }
+    return;
+  }
+  if(act==="movecancel"){ st.move=null; render(); return; }
+  if(act==="closemsg"){ st.msg=null; st.undoWish=null; paintToast(); return; }
   if(act==="undowish"){
     if(st.undoWish){ st.wish[st.undoWish.k]=st.undoWish.v;
       st.msg="「"+(st.undoWish.v.title||st.undoWish.k)+"」を戻しました。"; st.undoWish=null;
@@ -2067,6 +2194,11 @@ function loadBundled(replace){
 
 const had=load();
 st.fresh=!had;
+/* リンクで渡された中身は、確認してから読み込む */
+try{
+  const mv=readMoveText(location.hash||"");
+  if(mv){ st.move=mv; history.replaceState(null,"",location.pathname+location.search); }
+}catch(e){}
 ensureGroups();
 if(had) st.syncing=true;        /* 開いた直後から「更新中」と出す */
 render();
