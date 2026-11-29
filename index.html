@@ -212,7 +212,7 @@ details.filterbox[open]>summary::before{content:"▾"}
 .hrow .datechips::-webkit-scrollbar{display:none}
 .hrow .chip{white-space:nowrap}
 .hplan{display:flex;flex-direction:column}
-.hstep{display:grid;grid-template-columns:auto 1fr auto;gap:13px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.hstep{display:grid;grid-template-columns:auto 1fr auto auto;gap:11px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .hstep:first-child{border-top:0;padding-top:2px}
 .hstep .poster{width:46px}
 .hs-t{font-weight:500;font-size:.94rem;line-height:1.45;overflow-wrap:anywhere}
@@ -233,7 +233,9 @@ details.filterbox[open]>summary::before{content:"▾"}
 .soonrow:last-child{border-bottom:0}
 .soonrow img{width:40px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
 .soonrow .t{font-size:.9rem;font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere}
-.star.mini{width:30px;height:30px;font-size:.92rem;flex:none}
+.star.mini{width:36px;height:36px;font-size:1rem;flex:none}
+.star{touch-action:manipulation}
+.notelist{margin:12px 0 0;padding-left:1.25em;display:flex;flex-direction:column;gap:7px;font-size:.9rem;line-height:1.6}
 .statusbar{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--fg-faint);align-items:center}
 /* watched log */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);
@@ -330,7 +332,8 @@ const st={
   dir:null, dirBuilt:"", thQuery:"", target:"", justAdded:null, prefPick:"",
   places:null, placeQuery:"",
   schedBuilt:"", syncing:false, syncMsg:"",
-  roll:0, planMode:"random", homePlan:0, logYear:"",
+  roll:0, planMode:"random", logYear:"", noteIdx:0,
+  fresh:false, cloudChecked:false,
   db:null
 };
 /* 「住んでいるところ」はエリアごとに持つ（引っ越したら新しいエリアに別の拠点） */
@@ -406,8 +409,7 @@ function applyCloud(d){
              if(safeUrl(m.eiga)) t.eiga=safeUrl(m.eiga);
              if(m.pref&&!t.pref){ t.pref=m.pref; t.eid=m.eid; } }
       continue; }
-    if(m.sample) continue;
-    const nt={id:m.id,name:m.name,address:m.address||"",groupId:m.groupId,sample:false,missing:true,
+    const nt={id:m.id,name:m.name,address:m.address||"",groupId:m.groupId,sample:!!m.sample,missing:true,
       site:safeUrl(m.site),eiga:safeUrl(m.eiga),pref:m.pref||"",eid:m.eid||""};
     st.theaters.push(nt);
     /* 他の端末で登録した館も、この端末で上映スケジュールを取り込んでおく */
@@ -416,24 +418,26 @@ function applyCloud(d){
 }
 async function initCloud(){
   const user=await useCap("user"), db=await useCap("db");
-  if(!user||!db){ st.cloud.state="local"; render(); return; }
+  if(!user||!db){ st.cloud.state="local"; st.cloudChecked=true; render(); return; }
   st.db=db;
   let id=null;
   try{ id=await user.id(); }catch(e){}
-  if(!id){ st.cloud.state="local"; render(); return; }
+  if(!id){ st.cloud.state="local"; st.cloudChecked=true; render(); return; }
   try{ const me=await user.me(); st.cloud.name=(me&&me.name)||""; }catch(e){}
   st.cloud.id=id;
   try{ st.cloud.ref=db.doc("data/users/"+id+"/app"); }
-  catch(e){ st.cloud.state="local"; render(); return; }
+  catch(e){ st.cloud.state="local"; st.cloudChecked=true; render(); return; }
   try{
     const snap=await st.cloud.ref.get();
     if(snap.exists){
       const d=snap.data()||{};
-      if(!st.updatedAt||String(d.updatedAt||"")>String(st.updatedAt)){ applyCloud(d); save(false); }
+      /* この端末に保存がなかったときは、迷わずクラウドの中身を使う */
+      if(st.fresh||!st.updatedAt||String(d.updatedAt||"")>String(st.updatedAt)){ applyCloud(d); save(false); }
     }
     st.cloud.state="on";
     pushCloud();
   }catch(e){ st.cloud.state="local"; }
+  st.cloudChecked=true;
   render();
 }
 function pushCloud(){
@@ -463,9 +467,10 @@ const WD=["日","月","火","水","木","金","土"];
 function dateLabel(iso){ const [y,m,d]=iso.split("-").map(Number); return m+"/"+d+"（"+WD[new Date(y,m-1,d).getDay()]+"）"; }
 
 /* ------------------------------------------------------- groups/theatres */
+const DEFAULT_GROUP="よく行く";
 function ensureGroups(){
   if(!st.groups.length){
-    st.groups=[{id:uid(),name:"京都"},{id:uid(),name:"東京"}];
+    st.groups=[{id:uid(),name:DEFAULT_GROUP}];
     st.activeGroup=st.groups[0].id;
     for(const t of st.theaters) if(!t.groupId) t.groupId=st.groups[0].id;
   }
@@ -909,8 +914,54 @@ function buildPlans(date,pool){
   return {plans:picked,misses:misses,capped:capped,window:[winS,winE]};
 }
 
+/* ---------------------------------------------------------- パッチノート
+   新しいものが上。ここに足すと、そのままタブに出る。                   */
+const NOTES=[
+  {d:"2026-11-30", items:[
+    "更新しても中身が消えてしまう不具合を直した（この端末に保存がないとき、クラウドの中身を捨てていた）",
+    "はじめて使うときは、自分で映画館を選ぶようにした",
+    "観た映画は、作品名を入れるだけで足せるようにした",
+    "今日のハシゴの1本ごとに★を出した",
+    "ホームのハシゴは1案だけにして、案の切り替えと日程はプランのタブに寄せた",
+    "プランのタブは、開いたらそのまま案が出るようにした",
+    "このパッチノートを足した"
+  ]},
+  {d:"2026-11-30（2回目）", items:[
+    "ホームのハシゴに、組み方と時間の欄を付けた",
+    "気になる作品の次の回・もうすぐ公開に★を出した",
+    "映画館タブの「取り込み済み」バッジを外した",
+    "観た記録を年でしぼれるようにした"
+  ]},
+  {d:"2026-11-30（1回目）", items:[
+    "文字の大きさを整理して、全体を少し大きくした",
+    "行間とカードの余白、ポスターを広げた",
+    "今日のハシゴを、文章から1本ずつの行にした",
+    "Claudeにログインしなくても開けるWeb版を公開した"
+  ]},
+  {d:"2026-11-28", items:[
+    "パソコンを開いていなくても、毎朝5時40分に上映データが新しくなるようにした",
+    "アンケートをGoogleフォームにした",
+    "開くたびに上映データを取り直すようにした"
+  ]},
+  {d:"2026-11-27", items:[
+    "都道府県から映画館を選べるようにした（244館）",
+    "住んでいるところを入れると、近い映画館を近い順に出すようにした",
+    "今日のハシゴを、くじ引きで組むようにした",
+    "映画館をエリアでまとめられるようにした"
+  ]}
+];
+function viewNotes(){
+  const i=Math.min(Math.max(0,st.noteIdx|0),NOTES.length-1), n=NOTES[i];
+  return '<div class="card"><div class="spread">'+
+    '<div><div class="eyebrow">'+(i===0?"いちばん新しい更新":"前の更新")+'</div>'+
+    '<div class="th-name" style="margin-top:5px">'+h(n.d)+'</div></div>'+
+    (NOTES.length>1?'<select id="notesel">'+NOTES.map((x,k)=>'<option value="'+k+'"'+
+      (k===i?' selected':'')+'>'+h(x.d)+'</option>').join("")+'</select>':'')+'</div>'+
+    '<ul class="notelist">'+n.items.map(t=>'<li>'+h(t)+'</li>').join("")+'</ul></div>';
+}
+
 /* -------------------------------------------------------------- render */
-const TABS=[{id:"home",label:"ホーム"},{id:"films",label:"作品"},{id:"plan",label:"プラン"},{id:"watched",label:"観た記録"},{id:"theaters",label:"映画館"},{id:"survey",label:"アンケート"},{id:"settings",label:"設定"}];
+const TABS=[{id:"home",label:"ホーム"},{id:"films",label:"作品"},{id:"plan",label:"プラン"},{id:"watched",label:"観た記録"},{id:"theaters",label:"映画館"},{id:"survey",label:"アンケート"},{id:"settings",label:"設定"},{id:"notes",label:"パッチノート"}];
 
 function renderChrome(){
   const counts={films:Object.keys(st.wish).length,theaters:groupTheaters().length};
@@ -948,6 +999,14 @@ function groupChips(){
     '<button class="chip" aria-pressed="false" data-act="addgroup">＋ エリア</button></div>';
 }
 function viewHome(){
+  /* まだ1館もないときは、まずそこから（京都の4館を勝手に入れない） */
+  if(!st.theaters.length) return '<div class="card"><div class="eyebrow">はじめに</div>'+
+    '<p class="lead" style="margin-top:10px">よく行く映画館を選んでください。'+
+    '都道府県から選ぶと、その映画館の1週間ぶんの上映スケジュールがそのまま入ります。</p>'+
+    '<div class="row" style="margin-top:16px">'+
+    '<button class="btn primary big" data-act="go" data-tab="theaters">映画館を選ぶ</button></div>'+
+    (st.cloudChecked?'':'<p class="note" style="margin-top:12px">前に使ったことがあるなら、'+
+      '読み込み中かもしれません。少し待ってみてください。</p>')+'</div>';
   const o=[];
   const g=st.groups.find(x=>x.id===st.activeGroup);
   const ths=groupTheaters();
@@ -973,14 +1032,11 @@ function viewHome(){
   }
 
   /* --- 今日のハシゴ --- */
-  const target=(st.planDate&&dates.includes(st.planDate))?st.planDate
-    :(dates.includes(today)?today:(dates.find(x=>x>=today)||dates[dates.length-1]));
+  const target=dates.includes(today)?today:(dates.find(x=>x>=today)||dates[dates.length-1]);
   const isToday=(target===today);
   if(dates.length){
     const r=buildPlans(target,st.planMode==="random"?randomPool(target,8,st.roll):null);
-    const plans=r.plans;
-    if(st.homePlan>=plans.length) st.homePlan=0;
-    const p=plans[st.homePlan];
+    const p=r.plans[0];
     o.push('<div class="hcard lead-plan"><div class="hcard-h">'+
       '<span class="t">'+(isToday?"今日のハシゴ":dateLabel(target)+"のハシゴ")+'</span>'+
       '<button class="btn sm" data-act="go" data-tab="plan">くわしく</button></div>');
@@ -991,20 +1047,13 @@ function viewHome(){
         '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる作品から</button>'+
         (st.planMode==="random"?'<button class="btn sm ghost" data-act="reroll">引き直す</button>':'')+
       '</div></div>'+
-      '<div class="hrow"><span class="hk">日程</span><div class="datechips">'+
-        (dates.filter(d=>d>=today).length?dates.filter(d=>d>=today):dates).slice(0,7)
-          .map(d=>'<button class="chip" data-act="date" data-d="'+d+'" aria-pressed="'+(target===d)+'">'+
-          dateLabel(d)+'</button>').join("")+
-      '</div></div>'+
+
       '<div class="hrow"><span class="hk">時間</span><div class="row">'+
         '<input type="time" id="s-dayStart" value="'+toInput(st.settings.dayStart)+'">'+
         '<span class="note">〜</span>'+
         '<input type="time" id="s-dayEnd" value="'+toInput(st.settings.dayEnd)+'">'+
       '</div></div></div>');
     o.push('<div class="hcard-b">');
-    if(plans.length>1) o.push('<div class="row gchips">'+plans.map((q,i)=>
-      '<button class="chip" data-act="hpick" data-i="'+i+'" aria-pressed="'+(i===st.homePlan)+'">案'+(i+1)+
-      '<small>'+q.items.length+'本</small></button>').join("")+'</div>');
     if(p){
       const first=p.items[0], last=p.items[p.items.length-1];
       o.push('<div class="bigline">'+p.items.length+'本 　'+hmLong(first.start)+' → '+hmLong(last.end)+'</div>'+
@@ -1014,7 +1063,9 @@ function viewHome(){
           return '<div class="hstep">'+thumb(s.key)+
             '<div><div class="hs-t">'+h(s.title)+'</div>'+
             '<div class="hs-s">'+h(t?t.name:"")+'</div></div>'+
-            '<div class="hs-w num">'+hm(s.start)+'<small>'+hm(s.end)+'まで</small></div></div>';
+            '<div class="hs-w num">'+hm(s.start)+'<small>'+hm(s.end)+'まで</small></div>'+
+            '<button class="star mini'+(st.wish[s.key]?' on':'')+'" data-act="togglewish" data-key="'+h(s.key)+
+            '" data-title="'+h(s.title)+'" aria-label="気になる">★</button></div>';
         }).join("")+'</div>'+
         '<div class="row"><button class="btn primary" data-act="openplan" data-d="'+target+'">このプランを開く</button>'+
         '<span class="note num">館移動 '+p.moves+'回 ・ 待ち '+p.wait+'分</span></div>');
@@ -1160,17 +1211,23 @@ function viewWatched(){
     '<div class="stat"><div class="v">'+(s.avg?s.avg.toFixed(1):"—")+'</div><div class="k">平均評価</div></div></div>');
 
   const titles=[...new Set(nowShowing().map(f=>f.title).concat(st.catalog.map(f=>f[0])))].slice(0,400);
-  o.push('<details class="addbox panel"'+(st.addOpen?" open":"")+'><summary>観た映画を足す（昔に観たものも）</summary>'+
-    '<div class="addform">'+
-      '<label class="fld">作品名<input type="text" id="w-title" list="w-titles" placeholder="作品名"></label>'+
-      '<label class="fld">観た日<input type="date" id="w-date" value="'+todayISO()+'"></label>'+
-      '<label class="fld">映画館<input type="text" id="w-th" list="w-ths" placeholder="映画館"></label>'+
-      '<label class="fld">上映時間（分）<input type="number" class="num" id="w-rt" min="0" max="500" step="1" placeholder="120"></label>'+
-    '</div>'+
+  /* 昔に観た映画は、作品名を入れるだけで足せる */
+  o.push('<div class="panel"><div class="eyebrow">観た映画を足す</div>'+
+    '<p class="note" style="margin-top:6px">作品名だけで足せます。昔に観たものもここへ。</p>'+
+    '<div class="row" style="margin-top:10px">'+
+      '<input type="text" id="w-title" list="w-titles" placeholder="作品名" style="flex:1 1 200px">'+
+      '<button class="btn primary" data-act="wadd">足す</button>'+
+      (st.msg?'<span class="note">'+h(st.msg)+'</span>':'')+'</div>'+
     '<datalist id="w-titles">'+titles.map(t=>'<option value="'+h(t)+'">').join("")+'</datalist>'+
-    '<datalist id="w-ths">'+st.theaters.map(t=>'<option value="'+h(t.name)+'">').join("")+'</datalist>'+
-    '<div class="row" style="margin-top:10px"><button class="btn primary" data-act="wadd">記録する</button>'+
-    (st.msg?'<span class="note">'+h(st.msg)+'</span>':'')+'</div></details>');
+    '<details class="addbox" style="margin-top:12px"'+(st.addOpen?" open":"")+'>'+
+      '<summary>観た日や映画館も入れる</summary>'+
+      '<div class="addform">'+
+        '<label class="fld">観た日<input type="date" id="w-date"></label>'+
+        '<label class="fld">映画館<input type="text" id="w-th" list="w-ths" placeholder="映画館"></label>'+
+        '<label class="fld">上映時間（分）<input type="number" class="num" id="w-rt" min="0" max="500" step="1" placeholder="120"></label>'+
+      '</div>'+
+      '<datalist id="w-ths">'+st.theaters.map(t=>'<option value="'+h(t.name)+'">').join("")+'</datalist>'+
+    '</details></div>');
 
   if(!st.watched.length){
     o.push('<div class="empty"><div>まだ記録がありません。</div>'+
@@ -1429,9 +1486,11 @@ function viewPlan(){
       '<label class="fld">動ける終了<input type="time" id="s-dayEnd" value="'+toInput(st.settings.dayEnd)+'"></label>'+
       '<label class="fld">上映の間に最低（分）<input type="number" class="num" id="s-buffer" min="0" max="180" step="5" value="'+st.settings.buffer+'"></label>'+
     '</div>'+
-    '<div class="row" style="margin-top:12px"><button class="btn primary big" data-act="plan">この日のプランを組む</button></div></div>');
+    '</div>');
 
-  if(st.plans&&st.planFor===st.planDate){
+  /* 日付や時間を変えたら、その場で組み直す（ボタンを押さなくていい） */
+  if(!st.plans||st.planFor!==st.planDate){ st.planFor=st.planDate; st.plans=makePlans(st.planDate); }
+  if(st.plans){
     const r=st.plans;
     if(!r.plans.length) o.push('<div class="warnbox">この条件で組める回がありませんでした。活動時間帯を広げるか、上映の間の余裕を短くしてみてください。</div>');
     r.plans.forEach((p,i)=>o.push(planCard(p,i,r.window)));
@@ -1706,7 +1765,10 @@ function viewSettings(){
     '<button class="btn ghost" data-act="reset">全部消す</button></div></div>';
 }
 
+let toTop=false;
 function render(){
+  const y=toTop?0:window.scrollY;   /* 押した場所から画面が飛ばないように */
+  toTop=false;
   ensureGroups();
   renderChrome();
   document.getElementById("view").innerHTML=
@@ -1715,13 +1777,15 @@ function render(){
     st.tab==="plan"?viewPlan():
     st.tab==="watched"?viewWatched():
     st.tab==="theaters"?viewTheaters():
-    st.tab==="survey"?viewSurvey():viewSettings();
+    st.tab==="survey"?viewSurvey():
+    st.tab==="notes"?viewNotes():viewSettings();
+  if(window.scrollY!==y) window.scrollTo(0,y);
 }
 
 /* -------------------------------------------------------------- events */
 document.addEventListener("click",function(ev){
   const tb=ev.target.closest("button.tab[data-tab]");
-  if(tb){ st.tab=tb.dataset.tab; st.msg=null; st.showAll=false; render(); return; }
+  if(tb){ st.tab=tb.dataset.tab; st.msg=null; st.showAll=false; toTop=true; render(); return; }
   const el=ev.target.closest("[data-act]");
   if(!el||el.tagName==="SELECT"||el.tagName==="INPUT") return;
   const act=el.dataset.act;
@@ -1729,11 +1793,10 @@ document.addEventListener("click",function(ev){
   if(act==="go"){
     st.tab=el.dataset.tab;
     if(el.dataset.m) st.filmMode=el.dataset.m;
-    st.showAll=false; st.filmQuery=""; st.msg=null; render(); return;
+    st.showAll=false; st.filmQuery=""; st.msg=null; toTop=true; render(); return;
   }
-  if(act==="reroll"){ st.roll++; st.plans=null; st.homePlan=0; render(); return; }
-  if(act==="pmode"){ st.planMode=el.dataset.m; st.plans=null; st.homePlan=0; render(); return; }
-  if(act==="hpick"){ st.homePlan=+el.dataset.i||0; render(); return; }
+  if(act==="reroll"){ st.roll++; st.plans=null; render(); return; }
+  if(act==="pmode"){ st.planMode=el.dataset.m; st.plans=null; render(); return; }
   if(act==="logyear"){ st.logYear=el.dataset.y||""; render(); return; }
   if(act==="openplan"){
     const dd=el.dataset.d;
@@ -1779,11 +1842,10 @@ document.addEventListener("click",function(ev){
   }
   if(act==="wadd"){
     const t=(document.getElementById("w-title").value||"").trim();
-    st.addOpen=true;
     if(!t){ st.msg="作品名を入れてください。"; render(); return; }
     const known=nowShowing().find(x=>x.key===key(t));
     addWatched({key:key(t),title:t,
-      date:document.getElementById("w-date").value||todayISO(),
+      date:document.getElementById("w-date").value,   /* 入れなければ「日付なし」 */
       theater:(document.getElementById("w-th").value||"").trim(),
       runtime:+document.getElementById("w-rt").value||(known?known.runtime:0)});
     st.msg="「"+t+"」を記録しました。";
@@ -1797,7 +1859,7 @@ document.addEventListener("click",function(ev){
   if(act==="wdel"){
     st.watched=st.watched.filter(x=>x.id!==el.dataset.id); save(); render(); return;
   }
-  if(act==="date"){ st.planDate=el.dataset.d; st.plans=null; st.homePlan=0; render(); return; }
+  if(act==="date"){ st.planDate=el.dataset.d; st.plans=null; render(); return; }
   if(act==="plan"){ readPlanInputs(); st.planFor=st.planDate; st.plans=makePlans(st.planDate); save(); render(); return; }
   if(act==="setgroup"){
     st.activeGroup=el.dataset.id; st.plans=null; st.showAll=false; st.msg=null;
@@ -1824,6 +1886,9 @@ document.addEventListener("click",function(ev){
     const e=(st.dir||[]).find(x=>x.name===name);
     if(e){
       const t=addFromDir(e,st.activeGroup);
+      /* 最初の1館を入れたら、エリアの名前をその都道府県にしておく */
+      const g=st.groups.find(x=>x.id===st.activeGroup);
+      if(g&&g.name===DEFAULT_GROUP&&e.pref) g.name=e.pref;
       st.target=t.id; st.parsed=null; st.plans=null;
       st.msg=t.name+" の上映スケジュールを読み込んでいます…";
       save(); render();
@@ -1875,6 +1940,7 @@ document.addEventListener("change",function(ev){
   const t=ev.target;
   if(t.id==="grp"){ st.activeGroup=t.value; st.plans=null; st.showAll=false; save(); render(); return; }
   if(t.id==="prefsel"){ st.prefPick=t.value; st.thQuery=""; render(); return; }
+  if(t.id==="notesel"){ st.noteIdx=+t.value||0; render(); return; }
   if(t.dataset.act==="prio"){ const k=t.dataset.key;
     if(st.wish[k]){ st.wish[k].priority=+t.value; st.plans=null; save(); render(); } return; }
   if(t.dataset.act==="setsite"||t.dataset.act==="seteiga"){
@@ -1898,8 +1964,7 @@ document.addEventListener("change",function(ev){
   if(t.id==="s-defaultTransfer"){ st.settings.defaultTransfer=Math.max(0,+t.value||0); st.plans=null; save(); return; }
   if(t.id==="s-buffer2"){ st.settings.buffer=Math.max(0,+t.value||0); st.plans=null; save(); return; }
   if(t.id==="s-dayStart"||t.id==="s-dayEnd"||t.id==="s-buffer"){
-    readPlanInputs(); st.plans=null; st.homePlan=0; save();
-    if(st.tab==="home") render();
+    readPlanInputs(); st.plans=null; save(); render();
     return; }
 });
 
@@ -1977,18 +2042,19 @@ function loadBundled(replace){
       }
       st.parsed=null; st.paste=""; st.plans=null; st.dataVersion=DATA_VERSION;
       st.msg="TOHOシネマズ二条・MOVIX京都・T・ジョイ京都・出町座の4館を「"+st.groups[0].name+"」に入れました。";
-      save(); render();
+      save(false); render();
     })
     .catch(()=>{ st.msg="取り込み済みデータを読み込めませんでした。劇場ページを貼り付けて登録してください。"; render(); });
 }
 
 const had=load();
+st.fresh=!had;
 ensureGroups();
 if(had) st.syncing=true;        /* 開いた直後から「更新中」と出す */
 render();
 loadCatalog()
   .then(function(){
-    if(!had) return loadBundled(false);
+    if(!had){ st.dataVersion=DATA_VERSION; return; }   /* はじめては自分で映画館を選んでもらう */
     if(st.dataVersion!==DATA_VERSION) return loadBundled(true);
     render();
   })
