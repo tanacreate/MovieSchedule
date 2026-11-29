@@ -240,6 +240,10 @@ details.filterbox[open]>summary::before{content:"▾"}
 .toast{max-width:600px;margin:0 auto;pointer-events:auto;display:flex;align-items:center;gap:10px;justify-content:space-between;
   background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);box-shadow:var(--shadow);padding:11px 13px}
 .toast .note{color:var(--fg);font-size:.86rem;min-width:0}
+.qrwrap{background:#fff;padding:12px;border-radius:10px;display:inline-block;max-width:300px;margin-top:10px}
+.qrwrap svg{display:block;width:100%;height:auto}
+.pickchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--accent);background:var(--accent-soft);
+  color:var(--fg);border-radius:999px;padding:6px 12px;font-size:.84rem}
 .statusbar{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--fg-faint);align-items:center}
 /* watched log */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);
@@ -338,7 +342,7 @@ const st={
   places:null, placeQuery:"",
   schedBuilt:"", syncing:false, syncMsg:"",
   roll:0, planMode:"random", logYear:"", noteIdx:0,
-  fresh:false, cloudChecked:false, undoWish:null, move:null, moveLink:"",
+  fresh:false, cloudChecked:false, undoWish:null, move:null, moveLink:"", setupOpen:false,
   db:null
 };
 /* 「住んでいるところ」はエリアごとに持つ（引っ越したら新しいエリアに別の拠点） */
@@ -947,6 +951,33 @@ function unpackMove(code){
   return JSON.parse(new TextDecoder().decode(b));
 }
 function moveLink(){ return WEB_URL+"#move="+packMove(moveData()); }
+/* QRは必要になったときだけ読み込む（出さない人には取りに行かない） */
+let qrLoading=false;
+function showQR(){
+  const box=document.getElementById("qrbox");
+  if(!box) return;
+  const link=st.moveLink||moveLink();
+  function draw(){
+    try{
+      const q=window.qrcode(0,"L"); q.addData(link); q.make();
+      box.innerHTML='<div class="qrwrap">'+q.createSvgTag({cellSize:4,margin:4,scalable:true})+'</div>'+
+        '<p class="note" style="margin-top:8px">もう一方の端末のカメラで読み取ってください。</p>';
+    }catch(e){
+      box.innerHTML='<p class="note" style="margin-top:8px">中身が多くてQRに入りませんでした。'+
+        'リンクをコピーして渡してください。</p>';
+    }
+  }
+  if(window.qrcode){ draw(); return; }
+  if(qrLoading) return;
+  qrLoading=true;
+  box.innerHTML='<p class="note" style="margin-top:8px">QRを用意しています…</p>';
+  const sc=document.createElement("script");
+  sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+  sc.onload=function(){ qrLoading=false; draw(); };
+  sc.onerror=function(){ qrLoading=false;
+    box.innerHTML='<p class="note" style="margin-top:8px">QRを読み込めませんでした。リンクをコピーして渡してください。</p>'; };
+  document.head.appendChild(sc);
+}
 /* 貼られたものがリンクでもコードでも読む */
 function readMoveText(v){
   const m=/move=([A-Za-z0-9_\-]+)/.exec(String(v||""));
@@ -1011,7 +1042,10 @@ const NOTES=[
     "★を押したとき、入れたか外したかを文字で出すようにした（外したときは「戻す」も）",
     "お知らせを下に浮かせて、押しても画面の位置が動かないようにした",
     "はじめて使うときの都道府県選びを、ホームのいちばん上に置いた",
-    "引き継ぎリンクを足した。ほかの端末にも、Claude版とWeb版のあいだにも移せる"
+    "引き継ぎリンクを足した。ほかの端末にも、Claude版とWeb版のあいだにも移せる",
+    "はじめの映画館えらびで、何館でも選んでから始められるようにした",
+    "作品を探したとき、もう一方（上映中／公開予定）にある作品を「もしかして、これですか？」で出すようにした",
+    "引き継ぎをQRコードでも渡せるようにした"
   ]},
   {d:"2026-11-30（2回目）", items:[
     "ホームのハシゴに、組み方と時間の欄を付けた",
@@ -1085,18 +1119,29 @@ function groupChips(){
     h(x.name)+'<small>'+st.theaters.filter(t=>t.groupId===x.id).length+'館</small></button>').join("")+
     '<button class="chip" aria-pressed="false" data-act="addgroup">＋ エリア</button></div>';
 }
-function viewHome(){
-  /* まだ1館もないときは、まずそこから（京都の4館を勝手に入れない） */
-  if(!st.theaters.length) return moveCard()+'<div class="card"><div class="eyebrow">はじめに</div>'+
-    '<p class="lead" style="margin-top:10px">よく行く映画館を選んでください。'+
-    '都道府県を選ぶとその県の映画館が並びます。選ぶと、住所も公式サイトも'+
-    '1週間ぶんの上映スケジュールも、まとめて入ります。</p>'+
+/* はじめの映画館えらび。何館でも選んでから「始める」 */
+function setupCard(){
+  const ths=groupTheaters();
+  return '<div class="card"><div class="eyebrow">はじめに</div>'+
+    '<p class="lead" style="margin-top:10px">よく行く映画館を選んでください。<b>いくつでも選べます。</b>'+
+    '選ぶと、住所も公式サイトも1週間ぶんの上映スケジュールも、まとめて入ります。</p>'+
+    (ths.length?'<div class="row" style="margin-top:12px;gap:6px">'+ths.map(t=>
+      '<span class="pickchip">'+h(t.name)+'</span>').join("")+'</div>':'')+
     '<select id="prefsel" style="margin-top:12px">'+prefOptions()+'</select>'+
     '<input type="text" id="thq" enterkeyhint="search" autocomplete="off" style="margin-top:8px" '+
       'placeholder="名前で探す（例：ピカデリー、イオンシネマ）" value="'+h(st.thQuery)+'">'+
     '<div id="thhits">'+dirHits()+'</div>'+
+    '<div class="row" style="margin-top:16px">'+
+      '<button class="btn primary big" data-act="setupdone"'+(ths.length?'':' disabled')+'>'+
+      (ths.length?'この'+ths.length+'館で始める':'まず1館えらんでください')+'</button>'+
+      (ths.length?'<span class="note">あとからいつでも足せます</span>':'')+'</div>'+
     (st.cloudChecked?'':'<p class="note" style="margin-top:12px">前に使ったことがあるなら、'+
       '読み込み中かもしれません。少し待ってみてください。</p>')+'</div>';
+}
+function viewHome(){
+  /* まだ1館もないときは、まずそこから（京都の4館を勝手に入れない） */
+  if(!st.theaters.length) st.setupOpen=true;
+  if(st.setupOpen) return moveCard()+setupCard();
   const o=[];
   const g=st.groups.find(x=>x.id===st.activeGroup);
   const ths=groupTheaters();
@@ -1468,14 +1513,39 @@ function currentList(){
     return soonMap.get(k)||{key:k,title:st.wish[k].title};
   }).filter(x=>x&&keep(x)&&(!x.runtime||lenPass(x.runtime)));
 }
+/* いま見ている一覧にはないが、もう一方（上映中／上映予定）にはある作品 */
+function maybeOther(){
+  const q=key(st.filmQuery);
+  if(!q) return "";
+  const have=new Set(currentList().map(x=>x.key)), out=[];
+  const add=(arr,label,mode)=>{
+    for(const x of arr){
+      if(out.length>=5) break;
+      if(have.has(x.key)||out.some(y=>y.key===x.key)) continue;
+      if(!key(x.title).includes(q)) continue;
+      out.push({key:x.key,title:x.title,label:label,mode:mode,date:x.date||""});
+    }
+  };
+  if(st.filmMode!=="now") add(nowShowing(),"いま上映中","now");
+  if(st.filmMode!=="soon") add(upcoming(),"公開予定","soon");
+  if(!out.length) return "";
+  return '<div class="panel" style="margin-top:14px"><div class="eyebrow">もしかして、これですか？</div>'+
+    '<p class="note" style="margin-top:6px">いま見ている一覧にはありませんが、名前が近いものです。</p>'+
+    '<div class="dirlist">'+out.map(x=>
+      '<button class="dirhit" data-act="gofilm" data-m="'+x.mode+'">'+
+      '<span class="dh"><span class="t">'+h(x.title)+'</span>'+
+      '<span class="s">'+h(x.label)+(x.mode==="soon"&&x.date?' ・ '+h(x.date):'')+'</span></span>'+
+      '<span class="go">見る</span></button>').join("")+'</div></div>';
+}
 function filmsBody(){
-  const list=currentList(), o=[];
+  const list=currentList(), o=[], extra=maybeOther();
   const narrowed=filtersOn()||!!st.filmQuery;
   o.push('<div class="hitnote">'+list.length+'件'+(narrowed?'<span class="note"> / 絞り込み中</span>':'')+'</div>');
 
   if(st.filmMode==="soon"){
     o.push(list.length?renderFilmList(list,"soon")
       :'<div class="empty">この条件に合う公開予定の作品がありませんでした。</div>');
+    o.push(extra);
     o.push('<p class="note">公開予定は映画.comの公開スケジュールから取り込んだものです（今日から約3か月先まで）。星を付けておくと、その作品が登録した映画館にかかったときプランに入ります。</p>');
     return o.join("");
   }
@@ -1483,12 +1553,14 @@ function filmsBody(){
     o.push(list.length?renderFilmList(list,"now")
       :'<div class="empty"><div>この条件で上映している作品がありませんでした。</div>'+
        (narrowed?'<button class="btn" data-act="fclear">絞り込みを外す</button>':'')+'</div>');
+    o.push(extra);
     return o.join("");
   }
   o.push(list.length?renderFilmList(list,"wish")
     :'<div class="empty">'+(Object.keys(st.wish).length
       ?'<div>この条件に合う作品がありませんでした。</div>'+(narrowed?'<button class="btn" data-act="fclear">絞り込みを外す</button>':'')
       :'まだ何も選んでいません。「上映中」か「上映予定」から星を付けてください。')+'</div>');
+  o.push(extra);
   return o.join("");
 }
 /* 一覧だけ描き直す。入力欄はそのままなので、スマホの日本語入力が途切れない */
@@ -1853,9 +1925,11 @@ function viewSettings(){
     'Claude版とWeb版のあいだも、これで移せます。リンクはこの端末の中で作られ、どこにも送られません。</p>'+
     '<div class="row" style="margin-top:10px">'+
       '<button class="btn primary" data-act="mklink">引き継ぎリンクを作る</button>'+
-      (st.moveLink?'<button class="btn" data-act="cplink">コピー</button>':'')+'</div>'+
+      (st.moveLink?'<button class="btn" data-act="cplink">コピー</button>':'')+
+      (st.moveLink?'<button class="btn" data-act="qrcode">QRで渡す</button>':'')+'</div>'+
     (st.moveLink?'<textarea id="movelink" readonly spellcheck="false" style="margin-top:8px;min-height:80px">'+
       h(st.moveLink)+'</textarea>':'')+
+    '<div id="qrbox"></div>'+
     '<hr class="stub">'+
     '<p class="note" style="margin-top:10px">受け取る側：もらったリンク（またはコード）を貼って読み込みます。</p>'+
     '<input type="text" id="movein" placeholder="リンクを貼る" style="margin-top:8px;width:100%">'+
@@ -1971,6 +2045,9 @@ document.addEventListener("click",function(ev){
     return;
   }
   if(act==="movecancel"){ st.move=null; render(); return; }
+  if(act==="setupdone"){ st.setupOpen=false; toTop=true; render(); return; }
+  if(act==="gofilm"){ st.filmMode=el.dataset.m; st.showAll=false; toTop=true; render(); return; }
+  if(act==="qrcode"){ showQR(); return; }
   if(act==="closemsg"){ st.msg=null; st.undoWish=null; paintToast(); return; }
   if(act==="undowish"){
     if(st.undoWish){ st.wish[st.undoWish.k]=st.undoWish.v;
