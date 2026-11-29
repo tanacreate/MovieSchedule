@@ -475,6 +475,9 @@ function ensureGroups(){
     for(const t of st.theaters) if(!t.groupId) t.groupId=st.groups[0].id;
   }
   if(!st.activeGroup||!st.groups.some(g=>g.id===st.activeGroup)) st.activeGroup=st.groups[0].id;
+  /* 消したエリアに残っていた映画館は、どこにも出てこなくなるので拾い直す */
+  const ids=new Set(st.groups.map(g=>g.id));
+  for(const t of st.theaters) if(!ids.has(t.groupId)) t.groupId=st.groups[0].id;
 }
 const groupTheaters=()=>st.theaters.filter(t=>t.groupId===st.activeGroup);
 function groupShowings(){
