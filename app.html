@@ -202,6 +202,14 @@ details.filterbox[open]>summary::before{content:"▾"}
 .gchips .chip{padding:5px 11px;font-size:.86rem}
 .freshline{font-size:.78rem;margin-top:3px;color:var(--fg-faint)}
 .bigline{font-size:1.3rem;font-weight:700;font-family:var(--font-num);letter-spacing:.01em}
+/* ホームのハシゴ：組み方・日程・時間をその場で変える */
+.hctl{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:11px}
+.hrow{display:flex;gap:11px;align-items:flex-start}
+.hk{flex:none;min-width:3.4em;padding-top:8px;font-size:.78rem;font-weight:700;letter-spacing:.08em;color:var(--fg-faint)}
+.hrow .row,.hrow .datechips{flex:1;min-width:0}
+.hrow .datechips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.hrow .datechips::-webkit-scrollbar{display:none}
+.hrow .chip{white-space:nowrap}
 .hplan{display:flex;flex-direction:column}
 .hstep{display:grid;grid-template-columns:auto 1fr auto;gap:13px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .hstep:first-child{border-top:0;padding-top:2px}
@@ -212,7 +220,7 @@ details.filterbox[open]>summary::before{content:"▾"}
 .hs-w small{display:block;font-size:.76em;font-weight:400;color:var(--fg-faint);margin-top:2px}
 .chain{font-size:.86rem;color:var(--fg-dim);line-height:1.6;overflow-wrap:anywhere}
 .chain b{color:var(--fg);font-weight:500}
-.nextrow{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;
+.nextrow{display:grid;grid-template-columns:44px 1fr auto auto;gap:10px;align-items:center;
   padding:11px 16px;border-bottom:1px solid var(--line)}
 .nextrow:last-child{border-bottom:0}
 .nextrow img{width:44px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
@@ -224,6 +232,7 @@ details.filterbox[open]>summary::before{content:"▾"}
 .soonrow:last-child{border-bottom:0}
 .soonrow img{width:40px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
 .soonrow .t{font-size:.9rem;font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere}
+.star.mini{width:30px;height:30px;font-size:.92rem;flex:none}
 .statusbar{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--fg-faint);align-items:center}
 /* watched log */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);
@@ -320,7 +329,7 @@ const st={
   dir:null, dirBuilt:"", thQuery:"", target:"", justAdded:null, prefPick:"",
   places:null, placeQuery:"",
   schedBuilt:"", syncing:false, syncMsg:"",
-  roll:0, planMode:"random",
+  roll:0, planMode:"random", homePlan:0, logYear:"",
   db:null
 };
 /* 「住んでいるところ」はエリアごとに持つ（引っ越したら新しいエリアに別の拠点） */
@@ -963,15 +972,38 @@ function viewHome(){
   }
 
   /* --- 今日のハシゴ --- */
-  const target=dates.includes(today)?today:(dates.find(x=>x>=today)||dates[dates.length-1]);
+  const target=(st.planDate&&dates.includes(st.planDate))?st.planDate
+    :(dates.includes(today)?today:(dates.find(x=>x>=today)||dates[dates.length-1]));
   const isToday=(target===today);
   if(dates.length){
-    /* 星とは関係なく、その日やっている作品からくじ引きで選ぶ */
-    const r=buildPlans(target,randomPool(target,8,st.roll));
-    const p=r.plans[0];
+    const r=buildPlans(target,st.planMode==="random"?randomPool(target,8,st.roll):null);
+    const plans=r.plans;
+    if(st.homePlan>=plans.length) st.homePlan=0;
+    const p=plans[st.homePlan];
     o.push('<div class="hcard lead-plan"><div class="hcard-h">'+
       '<span class="t">'+(isToday?"今日のハシゴ":dateLabel(target)+"のハシゴ")+'</span>'+
-      '<span class="note num">くじ引き ・ '+dateLabel(target)+'</span></div><div class="hcard-b">');
+      '<button class="btn sm" data-act="go" data-tab="plan">くわしく</button></div>');
+    /* プランのタブまで行かなくても、ここで組み方・日程・時間を変えられる */
+    o.push('<div class="hctl">'+
+      '<div class="hrow"><span class="hk">組み方</span><div class="row gchips">'+
+        '<button class="chip" data-act="pmode" data-m="random" aria-pressed="'+(st.planMode==="random")+'">くじ引き</button>'+
+        '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる作品から</button>'+
+        (st.planMode==="random"?'<button class="btn sm ghost" data-act="reroll">引き直す</button>':'')+
+      '</div></div>'+
+      '<div class="hrow"><span class="hk">日程</span><div class="datechips">'+
+        (dates.filter(d=>d>=today).length?dates.filter(d=>d>=today):dates).slice(0,7)
+          .map(d=>'<button class="chip" data-act="date" data-d="'+d+'" aria-pressed="'+(target===d)+'">'+
+          dateLabel(d)+'</button>').join("")+
+      '</div></div>'+
+      '<div class="hrow"><span class="hk">時間</span><div class="row">'+
+        '<input type="time" id="s-dayStart" value="'+toInput(st.settings.dayStart)+'">'+
+        '<span class="note">〜</span>'+
+        '<input type="time" id="s-dayEnd" value="'+toInput(st.settings.dayEnd)+'">'+
+      '</div></div></div>');
+    o.push('<div class="hcard-b">');
+    if(plans.length>1) o.push('<div class="row gchips">'+plans.map((q,i)=>
+      '<button class="chip" data-act="hpick" data-i="'+i+'" aria-pressed="'+(i===st.homePlan)+'">案'+(i+1)+
+      '<small>'+q.items.length+'本</small></button>').join("")+'</div>');
     if(p){
       const first=p.items[0], last=p.items[p.items.length-1];
       o.push('<div class="bigline">'+p.items.length+'本 　'+hmLong(first.start)+' → '+hmLong(last.end)+'</div>'+
@@ -983,8 +1015,7 @@ function viewHome(){
             '<div class="hs-s">'+h(t?t.name:"")+'</div></div>'+
             '<div class="hs-w num">'+hm(s.start)+'<small>'+hm(s.end)+'まで</small></div></div>';
         }).join("")+'</div>'+
-        '<div class="row"><button class="btn primary" data-act="openplan" data-d="'+target+'">プランを開く</button>'+
-        '<button class="btn" data-act="reroll">引き直す</button>'+
+        '<div class="row"><button class="btn primary" data-act="openplan" data-d="'+target+'">このプランを開く</button>'+
         '<span class="note num">館移動 '+p.moves+'回 ・ 待ち '+p.wait+'分</span></div>');
     }else{
       o.push('<div class="chain">この引きでは、続けてまわれる組み合わせになりませんでした。引き直すと別の作品が出ます。</div>'+
@@ -1011,7 +1042,9 @@ function viewHome(){
       o.push('<div class="nextrow">'+thumb(s.key)+
         '<div><div class="t">'+h(s.title)+'</div><div class="s">'+theaterName(t)+
         (s.format?' ・ '+h(s.format):'')+'</div></div>'+
-        '<div class="when">'+hmLong(s.start)+'<small>'+dateLabel(s.date)+'</small></div></div>');
+        '<div class="when">'+hmLong(s.start)+'<small>'+dateLabel(s.date)+'</small></div>'+
+        '<button class="star on mini" data-act="togglewish" data-key="'+h(s.key)+'" data-title="'+h(s.title)+
+        '" title="気になるから外す" aria-label="気になるから外す">★</button></div>');
     }
     o.push('</div>');
   }
@@ -1027,7 +1060,9 @@ function viewHome(){
     for(const f of pick.slice(0,6)){
       o.push('<div class="soonrow">'+thumb(f.key)+
         '<span class="t">'+h(f.title)+'</span>'+
-        '<span class="badge soon">'+h(f.date||"公開日未定")+'</span></div>');
+        '<span class="badge soon">'+h(f.date||"公開日未定")+'</span>'+
+        '<button class="star mini'+(st.wish[f.key]?' on':'')+'" data-act="togglewish" data-key="'+h(f.key)+
+        '" data-title="'+h(f.title)+'" aria-label="気になる">★</button></div>');
     }
     o.push('</div>');
   }
@@ -1124,7 +1159,7 @@ function viewWatched(){
     '<div class="stat"><div class="v">'+(s.avg?s.avg.toFixed(1):"—")+'</div><div class="k">平均評価</div></div></div>');
 
   const titles=[...new Set(nowShowing().map(f=>f.title).concat(st.catalog.map(f=>f[0])))].slice(0,400);
-  o.push('<details class="addbox panel"'+(st.addOpen?" open":"")+'><summary>観た映画を手で足す</summary>'+
+  o.push('<details class="addbox panel"'+(st.addOpen?" open":"")+'><summary>観た映画を足す（昔に観たものも）</summary>'+
     '<div class="addform">'+
       '<label class="fld">作品名<input type="text" id="w-title" list="w-titles" placeholder="作品名"></label>'+
       '<label class="fld">観た日<input type="date" id="w-date" value="'+todayISO()+'"></label>'+
@@ -1141,7 +1176,15 @@ function viewWatched(){
       '<div class="note">プランのタイムラインや作品一覧の「観た」ボタン、上のフォームから足せます。</div></div>');
     return o.join("");
   }
-  const sorted=[...st.watched].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  /* 年でしぼる（過去の記録がたまっても探しやすいように） */
+  const years=[...new Set(st.watched.map(w=>String(w.date||"").slice(0,4)).filter(Boolean))].sort().reverse();
+  if(st.logYear&&years.indexOf(st.logYear)<0) st.logYear="";
+  if(years.length>1) o.push('<div class="row gchips">'+
+    '<button class="chip" data-act="logyear" data-y="" aria-pressed="'+(!st.logYear)+'">すべて<small>'+st.watched.length+'</small></button>'+
+    years.map(y=>'<button class="chip" data-act="logyear" data-y="'+y+'" aria-pressed="'+(st.logYear===y)+'">'+y+'年'+
+      '<small>'+st.watched.filter(w=>String(w.date||"").slice(0,4)===y).length+'</small></button>').join("")+'</div>');
+  const sorted=[...st.watched].filter(w=>!st.logYear||String(w.date||"").slice(0,4)===st.logYear)
+    .sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
   let lastM=null;
   o.push('<div class="filmlist">');
   for(const w of sorted){
@@ -1525,7 +1568,7 @@ function viewTheaters(){
     const films=new Set(sh.map(s=>s.key)).size;
     o.push('<div class="card"><div class="spread"><div>'+
       '<div class="th-head"><span class="swatch" style="background:'+theaterColor(t.id)+'"></span>'+
-      '<span class="th-name">'+h(t.name)+'</span>'+(t.sample?'<span class="badge sample">取り込み済み</span>':'')+'</div>'+
+      '<span class="th-name">'+h(t.name)+'</span></div>'+
       '<div class="th-meta num">'+films+'作品 / '+sh.length+'回 / '+
       (ds.length?dateLabel(ds[0])+"〜"+dateLabel(ds[ds.length-1]):"データなし")+'</div>'+
       (!sh.length?'<div class="th-meta" style="color:var(--warn)">上映スケジュールが入っていません。'+
@@ -1687,8 +1730,10 @@ document.addEventListener("click",function(ev){
     if(el.dataset.m) st.filmMode=el.dataset.m;
     st.showAll=false; st.filmQuery=""; st.msg=null; render(); return;
   }
-  if(act==="reroll"){ st.roll++; st.plans=null; render(); return; }
-  if(act==="pmode"){ st.planMode=el.dataset.m; st.plans=null; render(); return; }
+  if(act==="reroll"){ st.roll++; st.plans=null; st.homePlan=0; render(); return; }
+  if(act==="pmode"){ st.planMode=el.dataset.m; st.plans=null; st.homePlan=0; render(); return; }
+  if(act==="hpick"){ st.homePlan=+el.dataset.i||0; render(); return; }
+  if(act==="logyear"){ st.logYear=el.dataset.y||""; render(); return; }
   if(act==="openplan"){
     const dd=el.dataset.d;
     st.tab="plan"; st.planDate=dd; st.planFor=dd; st.plans=makePlans(dd);
@@ -1751,7 +1796,7 @@ document.addEventListener("click",function(ev){
   if(act==="wdel"){
     st.watched=st.watched.filter(x=>x.id!==el.dataset.id); save(); render(); return;
   }
-  if(act==="date"){ st.planDate=el.dataset.d; st.plans=null; render(); return; }
+  if(act==="date"){ st.planDate=el.dataset.d; st.plans=null; st.homePlan=0; render(); return; }
   if(act==="plan"){ readPlanInputs(); st.planFor=st.planDate; st.plans=makePlans(st.planDate); save(); render(); return; }
   if(act==="setgroup"){
     st.activeGroup=el.dataset.id; st.plans=null; st.showAll=false; st.msg=null;
@@ -1851,7 +1896,10 @@ document.addEventListener("change",function(ev){
     st.plans=null; save(); return; }
   if(t.id==="s-defaultTransfer"){ st.settings.defaultTransfer=Math.max(0,+t.value||0); st.plans=null; save(); return; }
   if(t.id==="s-buffer2"){ st.settings.buffer=Math.max(0,+t.value||0); st.plans=null; save(); return; }
-  if(t.id==="s-dayStart"||t.id==="s-dayEnd"||t.id==="s-buffer"){ readPlanInputs(); save(); return; }
+  if(t.id==="s-dayStart"||t.id==="s-dayEnd"||t.id==="s-buffer"){
+    readPlanInputs(); st.plans=null; st.homePlan=0; save();
+    if(st.tab==="home") render();
+    return; }
 });
 
 /* 日本語入力の変換中は一覧を作り直さない（スマホで文字が消える・変換が切れるため） */
