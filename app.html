@@ -285,75 +285,6 @@ details.addbox>summary::before{content:"＋ ";color:var(--accent)}
   .matrix-row a{grid-column:2}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-
-/* ------------------------------------------------------ ニューモーフィズム
-   背景と面を同じ色にして、左上の明かりと右下の影だけで浮き沈みを見せる。
-   文字の色は変えない（この作りは薄くしすぎると読めなくなるため）。
-   色の変数は、前に書いた並びと同じ順で上書きする（明 → 暗の順）。    */
-:root{
-  --bg:#e9ebf0; --surface:#e9ebf0; --surface-2:#e5e7ed; --surface-3:#dfe2e9;
-  --line:#d8dbe3; --line-strong:#c9cdd8;
-  --nm-hi:#ffffff; --nm-lo:#c4c8d3;
-  --r:16px;
-}
-@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
-  --bg:#23262d; --surface:#23262d; --surface-2:#272b33; --surface-3:#2e333c;
-  --line:#2b2f38; --line-strong:#383d47;
-  --nm-hi:#2e333d; --nm-lo:#15171c;
-}}
-:root[data-theme="dark"]{
-  --bg:#23262d; --surface:#23262d; --surface-2:#272b33; --surface-3:#2e333c;
-  --line:#2b2f38; --line-strong:#383d47;
-  --nm-hi:#2e333d; --nm-lo:#15171c;
-}
-:root{
-  --nm-out:-6px -6px 13px var(--nm-hi), 6px 6px 14px var(--nm-lo);
-  --nm-out-sm:-3px -3px 6px var(--nm-hi), 3px 3px 7px var(--nm-lo);
-  --nm-in:inset 3px 3px 7px var(--nm-lo), inset -3px -3px 7px var(--nm-hi);
-  --shadow:var(--nm-out);
-}
-
-/* 浮いているもの */
-.card,.panel,.hcard,.plan,.filmlist,.empty,.warnbox,.toast,.qrwrap{
-  background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--nm-out)}
-.empty{border:0}
-.toast{border:1px solid var(--accent)}
-.plan.best,.hcard.lead-plan{box-shadow:var(--nm-out),0 0 0 1px var(--accent)}
-
-/* カードの中の見出し帯は、線だけで区切る */
-.hcard-h,.plan-head,.datehead{background:transparent}
-.gcwrap{background:transparent}
-
-/* 押せるもの */
-.btn{border:0;background:var(--surface);box-shadow:var(--nm-out-sm);border-radius:11px}
-.btn:hover{background:var(--surface)}
-.btn:active{box-shadow:var(--nm-in)}
-.btn.primary{background:var(--accent);color:var(--accent-fg)}
-.btn.ghost{box-shadow:none;background:transparent}
-.btn.ghost:hover{background:transparent;box-shadow:var(--nm-out-sm)}
-.chip,.star,.dirhit,.pickchip{border:0;background:var(--surface);box-shadow:var(--nm-out-sm)}
-.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);box-shadow:var(--nm-in)}
-.star.on{background:var(--accent);color:var(--accent-fg);box-shadow:var(--nm-in)}
-.dirhit:hover{box-shadow:var(--nm-out)}
-.dirhit[disabled]{box-shadow:var(--nm-in);opacity:.6}
-.segbar{background:transparent;border:0;box-shadow:var(--nm-in);border-radius:13px;padding:4px}
-.seg{border-radius:10px}
-.seg[aria-pressed="true"]{background:var(--surface);box-shadow:var(--nm-out-sm)}
-
-/* 書き込むもの（へこませる） */
-input[type=text],input[type=time],input[type=number],input[type=date],select,textarea{
-  border:0;background:var(--surface);box-shadow:var(--nm-in);border-radius:11px;padding:9px 12px}
-.matrix-row input{text-align:right}
-
-/* 目盛りや帯 */
-.meter,.daybar{background:var(--surface);box-shadow:var(--nm-in)}
-.stats{background:transparent;border:0;gap:11px;overflow:visible;box-shadow:none}
-.stat{background:var(--surface);box-shadow:var(--nm-out-sm);border-radius:14px}
-.poster,.nextrow img,.soonrow img,.logrow img,.strip img{box-shadow:var(--nm-out-sm)}
-
-/* 上の帯は、下にうっすら影を落とすだけにする */
-.topbar{background:var(--bg);border-bottom:0;box-shadow:0 4px 14px var(--nm-lo)}
-.fb{border:0;box-shadow:var(--nm-in);background:var(--surface)}
 </style>
 
 <div class="topbar"><div class="topbar-in">
@@ -1125,7 +1056,6 @@ const NOTES=[
     "はじめの映画館えらびで、何館でも選んでから始められるようにした",
     "作品を探したとき、もう一方（上映中／公開予定）にある作品を「もしかして、これですか？」で出すようにした",
     "引き継ぎをQRコードでも渡せるようにした",
-    "見た目をニューモーフィズム（やわらかい凹凸）にした",
     "名前を「MyMovieMenu」にした（書体は Londrina Solid 400、横に少し伸ばしてある）"
   ]},
   {d:"2026-11-30（2回目）", items:[
