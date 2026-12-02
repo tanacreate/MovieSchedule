@@ -40,7 +40,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);line-height:1.65;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);line-height:1.5;-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--surface)}
 h1,h2,h3{text-wrap:balance;margin:0;font-weight:700;letter-spacing:.01em}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -102,9 +102,9 @@ a{color:var(--accent)}
   .tab{padding:10px 7px;font-size:.88rem}
   .tab .cnt{font-size:.72rem;margin-left:2px}
 }
-main{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 80px;
+main{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:13px 72px;
   overflow-x:clip;touch-action:pan-y pinch-zoom}
-section{display:flex;flex-direction:column;gap:16px}
+section{display:flex;flex-direction:column;gap:11px}
 /* 指に合わせて動かす入れもの。となりのタブは真横に置いて、いっしょにずらす */
 .vwrap{position:relative}
 #vghost{position:absolute;top:0;width:100%;display:none}
@@ -112,23 +112,23 @@ section{display:flex;flex-direction:column;gap:16px}
 .hrow .datechips,.daybar,.tabs,.filterbox .datechips{touch-action:auto}
 .lead{color:var(--fg-dim);font-size:.9rem;max-width:62ch;margin:0}
 
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
-.panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
-.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.spread{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
-.btn{appearance:none;border:1px solid var(--line-strong);background:var(--surface);color:var(--fg);border-radius:9px;padding:9px 15px;font-size:.9rem;font-weight:500;cursor:pointer;text-decoration:none;display:inline-block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px}
+.panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;gap:9px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line-strong);background:var(--surface);color:var(--fg);border-radius:9px;padding:7px 13px;font-size:.88rem;font-weight:500;cursor:pointer;text-decoration:none;display:inline-block}
 .btn:hover{background:var(--surface-2)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn.primary:hover{filter:brightness(1.08)}
 .btn.ghost{border-color:transparent;background:none;color:var(--fg-dim);padding:5px 8px}
 .btn.ghost:hover{background:var(--surface-2);color:var(--fg)}
-.btn.big{padding:11px 20px;font-size:1rem}
+.btn.big{padding:9px 18px;font-size:.96rem}
 .btn.sm{padding:3px 9px;font-size:.8rem}
 /* 押せないボタンは、押せるボタンより目立たせない */
 .btn[disabled],.btn.primary[disabled]{cursor:default;background:var(--surface-2);border-color:var(--line);color:var(--fg-faint)}
 .btn[disabled]:hover{background:var(--surface-2);filter:none}
 :is(button,input,select,textarea,a,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-input[type=text],input[type=time],input[type=number],input[type=date],select,textarea{background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;padding:6px 9px;font-size:.92rem;max-width:100%}
+input[type=text],input[type=time],input[type=number],input[type=date],select,textarea{background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;padding:5px 9px;font-size:.9rem;max-width:100%}
 textarea{width:100%;min-height:140px;font-family:var(--font-num);font-size:.82rem;line-height:1.5;resize:vertical}
 label.fld{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--fg-dim);font-weight:500}
 .eyebrow{font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-faint);font-weight:700}
@@ -137,55 +137,72 @@ label.fld{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(-
 .badge.fmt{border-style:dashed}
 .badge.soon{border-color:var(--accent);color:var(--accent)}
 .note{font-size:.82rem;color:var(--fg-faint)}
-.empty{border:1px dashed var(--line-strong);border-radius:var(--r);padding:22px 16px;text-align:center;color:var(--fg-dim);font-size:.92rem;display:flex;flex-direction:column;gap:12px;align-items:center}
+.empty{border:1px dashed var(--line-strong);border-radius:var(--r);padding:16px 14px;text-align:center;color:var(--fg-dim);font-size:.92rem;display:flex;flex-direction:column;gap:10px;align-items:center}
 .stub{border:0;border-top:1px dashed var(--line-strong);margin:12px 0 0}
 
 .th-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .th-name{font-weight:700;font-size:1.05rem}
 .th-meta{font-size:.82rem;color:var(--fg-dim)}
 .swatch{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
-.thlinks{gap:6px;margin-top:8px}
+.thlinks{gap:5px;margin-top:8px}
+/* 映画館の行は、名前と同じ行にボタンを残したいので小さめに */
+.thlinks .btn.sm{padding:3px 7px;font-size:.78rem}
 .thlink{color:inherit;text-decoration:none;border-bottom:1px dotted var(--line-strong)}
 .thlink:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .thlink .ext{font-size:.72em;margin-left:2px;color:var(--fg-faint)}
 .badge.thbadge{text-decoration:none}
 .badge.thbadge:hover{color:var(--fg)}
-.throw{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;
-  padding:11px 16px;border-bottom:1px solid var(--line)}
+.throw{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:8px 14px;border-bottom:1px solid var(--line)}
 .throw:last-child{border-bottom:0}
-.throw .t{font-size:.94rem;font-weight:500;display:flex;align-items:center;gap:7px}
-.throw .s{font-size:.78rem;color:var(--fg-faint);margin-top:2px}
+.throw .tw{min-width:0;flex:1 1 120px}
+.throw .t{font-size:.94rem;font-weight:500;display:flex;align-items:center;gap:6px;min-width:0}
+/* 住所は1行で切る。たたまずに、行き先のボタンを同じ行に残すため */
+.throw .s{font-size:.76rem;color:var(--fg-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .throw .thlinks{margin-top:0}
-.steps{margin:0;padding-left:1.3em;font-size:.88rem;color:var(--fg-dim);display:flex;flex-direction:column;gap:3px}
+.steps{margin:0;padding-left:1.3em;font-size:.88rem;color:var(--fg-dim);display:flex;flex-direction:column;gap:2px}
 .steps b{color:var(--fg);font-weight:500}
 .matrix{display:flex;flex-direction:column;gap:8px}
 .matrix-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:.86rem}
 .matrix-row input{width:72px;text-align:right}
 
 .segbar{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:3px;align-self:flex-start;flex-wrap:wrap}
-.seg{appearance:none;border:0;background:none;padding:5px 12px;border-radius:7px;font-size:.88rem;font-weight:500;color:var(--fg-dim);cursor:pointer;white-space:nowrap}
+.seg{appearance:none;border:0;background:none;padding:4px 11px;border-radius:7px;font-size:.88rem;font-weight:500;color:var(--fg-dim);cursor:pointer;white-space:nowrap}
 .seg[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+/* 名前で探す欄と「絞り込み」を1行に。開くと絞り込みだけ下の行へ降りる */
+.fbar{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.fbar>.filmbar{min-width:0}
+.fbar>details{grid-column:2}
+.fbar>details[open]{grid-column:1/-1}
+.fbar>details:not([open])>summary{white-space:nowrap}
+.fbar>details:not([open]) .fsum{display:inline-block;max-width:84px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .filmbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.filmbar input[type=text]{flex:1 1 180px;min-width:0}
+.filmbar input[type=text]{flex:1 1 120px;min-width:0}
 .filmlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
-.film{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:start;padding:12px 14px;border-bottom:1px solid var(--line)}
+.film{display:grid;grid-template-columns:50px 1fr auto;gap:10px;align-items:start;padding:9px 12px;border-bottom:1px solid var(--line)}
 .film:last-child{border-bottom:0}
 .film.on{background:var(--accent-soft)}
-.poster{width:52px;aspect-ratio:2/3;border-radius:4px;background:var(--surface-3);object-fit:cover;display:block}
+.poster{width:50px;aspect-ratio:2/3;border-radius:4px;background:var(--surface-3);object-fit:cover;display:block}
 /* 画像がない作品は、灰色の枠のなかに NO IMAGE と出す */
 span.poster{display:grid;place-items:center;border:1px dashed var(--line-strong);color:var(--fg-faint);font-size:.44rem;font-weight:700;letter-spacing:.04em;text-align:center;line-height:1.35}
 span.poster::after{content:"NO\AIMAGE";white-space:pre}
-.film-t{font-weight:500;font-size:.96rem;min-width:0;overflow-wrap:anywhere;line-height:1.5}
-.film-m{font-size:.78rem;color:var(--fg-dim);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:3px}
-.film-s{font-size:.8rem;color:var(--fg-faint);margin-top:4px;line-height:1.6}
+.film-t{font-weight:500;font-size:.95rem;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.film-m{font-size:.78rem;color:var(--fg-dim);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+/* 作品情報・優先度・「観た」は、ばらさずに同じ行へ */
+.film-m.acts{margin-top:5px;gap:6px}
+.film-m.acts .btn.sm{padding:3px 7px;font-size:.78rem}
+.film-s{font-size:.8rem;color:var(--fg-faint);margin-top:3px;line-height:1.5}
 .film-act{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
 /* その作品の、きょう（または絞り込んだ日）の上映時刻 */
-.times{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:7px}
+.times{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}
 .times .tk{font-size:.76rem;color:var(--fg-dim);font-weight:500}
 .tchip{font-family:var(--font-num);font-size:.86rem;font-weight:600;border:1px solid var(--line-strong);border-left-width:3px;border-radius:6px;padding:2px 7px;color:var(--fg)}
 .times.none{font-size:.78rem;color:var(--fg-faint)}
-.sortbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 2px}
+.sortbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0 1px}
 .sortbar .sk{font-size:.78rem;color:var(--fg-dim)}
+/* 件数は並び替えと同じ行の右はしに */
+.sortbar .hits{margin-left:auto;font-size:.8rem;color:var(--fg-faint);font-weight:500;white-space:nowrap}
 .logedit{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:7px}
 .star{appearance:none;background:none;border:1px solid var(--line-strong);border-radius:8px;width:38px;height:38px;cursor:pointer;color:var(--fg-faint);font-size:1.15rem;line-height:1;display:grid;place-items:center;transition:background .15s,color .15s,border-color .15s,transform .1s}
 .star.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
@@ -204,16 +221,16 @@ span.poster::after{content:"NO\AIMAGE";white-space:pre}
   70%{opacity:1;transform:translate(-50%,-125%) scale(1)}
   100%{opacity:0;transform:translate(-50%,-185%) scale(1)}
 }
-.film select{font-size:.8rem;padding:3px 5px}
+.film select{font-size:.76rem;padding:2px 4px}
 .hidden-count{font-size:.82rem;color:var(--fg-faint);text-align:center;padding:8px;width:100%}
 .datehead{font-size:.8rem;font-weight:700;color:var(--fg-dim);background:var(--surface-2);padding:5px 12px;border-bottom:1px solid var(--line)}
 
 .datechips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{appearance:none;border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:.88rem;cursor:pointer}
+.chip{appearance:none;border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:.86rem;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .chip small{font-size:.78em;opacity:.72;margin-left:4px}
 .chip .swatch{margin-right:5px;vertical-align:1px}
-details.filterbox{padding:10px 14px}
+details.filterbox{padding:8px 12px}
 details.filterbox>summary{cursor:pointer;font-size:.88rem;font-weight:500;color:var(--fg-dim);
   list-style:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 details.filterbox>summary::-webkit-details-marker{display:none}
@@ -221,8 +238,8 @@ details.filterbox>summary::before{content:"▸";color:var(--accent);font-size:.9
 details.filterbox[open]>summary::before{content:"▾"}
 .fsum{font-size:.8rem;color:var(--accent);overflow-wrap:anywhere}
 .fsum.off{color:var(--fg-faint)}
-.fgrid{display:flex;flex-direction:column;gap:11px;margin-top:12px}
-.frow{display:flex;flex-direction:column;gap:6px}
+.fgrid{display:flex;flex-direction:column;gap:8px;margin-top:9px}
+.frow{display:flex;flex-direction:column;gap:5px}
 .flabel{font-size:.76rem;letter-spacing:.1em;color:var(--fg-faint);font-weight:700}
 .hitnote{font-size:.8rem;color:var(--fg-faint);margin:2px 0 -4px}
 .frow.fapply{flex-direction:row;align-items:center;gap:8px;margin-top:4px;
@@ -245,14 +262,14 @@ details.filterbox[open]>summary::before{content:"▾"}
 .cfg.urls input{font-size:.86rem}
 .plan{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .plan.best{border-color:var(--accent)}
-.plan-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.plan-head{display:flex;justify-content:space-between;align-items:baseline;gap:9px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid var(--line);background:var(--surface-2)}
 .plan-title{font-weight:700;font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .plan-stats{font-size:.82rem;color:var(--fg-dim);font-variant-numeric:tabular-nums}
-.daybar{position:relative;height:30px;margin:14px 14px 4px;background:var(--surface-3);border-radius:6px;overflow:hidden}
+.daybar{position:relative;height:26px;margin:10px 13px 3px;background:var(--surface-3);border-radius:6px;overflow:hidden}
 .daybar .dseg{position:absolute;top:0;bottom:0;border-radius:4px;display:grid;place-items:center;color:var(--chip-fg);font-size:.72rem;font-family:var(--font-num);overflow:hidden;white-space:nowrap}
-.daytick{display:flex;justify-content:space-between;margin:0 14px 12px;font-size:.72rem;color:var(--fg-faint);font-family:var(--font-num)}
-.tl{display:flex;flex-direction:column;padding:0 14px 14px}
-.tl-item{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:8px 0}
+.daytick{display:flex;justify-content:space-between;margin:0 13px 9px;font-size:.72rem;color:var(--fg-faint);font-family:var(--font-num)}
+.tl{display:flex;flex-direction:column;padding:0 13px 11px}
+.tl-item{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:6px 0}
 .tl-time{font-family:var(--font-num);font-size:.86rem;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
 .tl-time .to{color:var(--fg-faint)}
 .tl-body{min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -264,56 +281,61 @@ details.filterbox[open]>summary::before{content:"▾"}
 .misses .t{color:var(--fg)}
 .warnbox{border:1px solid var(--warn);border-radius:var(--r);padding:12px 14px;font-size:.9rem;color:var(--fg)}
 /* home */
-.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  border-bottom:1px solid var(--line);padding-bottom:12px}
-.hero-date{font-size:1.5rem;font-weight:700;letter-spacing:.02em}
-.hero-sub{font-size:.86rem;color:var(--fg-dim)}
+/* 日付と、そこから行くボタンを同じ行に。下の1行に数とデータの日付をまとめる */
+.hero{display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.herotop{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hero-date{font-size:1.35rem;font-weight:700;letter-spacing:.02em;line-height:1.25}
+.hero-sub{font-size:.8rem;color:var(--fg-dim);line-height:1.5}
+.hero-sub .sep{color:var(--fg-faint);margin:0 2px}
 .hcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .hcard.lead-plan{border-color:var(--accent);box-shadow:var(--shadow)}
-.hcard-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;
-  padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.hcard-h{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;
+  padding:9px 13px;border-bottom:1px solid var(--line);background:var(--surface-2)}
 .hcard-h .t{font-weight:700;font-size:.96rem}
-.hcard-b{padding:14px 16px;display:flex;flex-direction:column;gap:13px}
+/* まとめ（◯本 11:20→22:30）は見出しと同じ行に置く */
+.hcard-h .hsum{font-family:var(--font-num);font-size:.86rem;font-weight:700;color:var(--fg);white-space:nowrap}
+.hcard-b{padding:11px 14px;display:flex;flex-direction:column;gap:9px}
 .meter{display:block;height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:5px}
 .meter i{display:block;height:100%;background:var(--accent)}
-.gcwrap{padding:11px 14px 3px}
-.gchips{gap:6px}
-.gchips .chip{padding:5px 11px;font-size:.86rem}
+.gcwrap{padding:9px 13px 2px}
+.gchips{gap:5px}
+.gchips .chip{padding:4px 10px;font-size:.82rem}
 .freshline{font-size:.78rem;margin-top:3px;color:var(--fg-faint)}
 .bigline{font-size:1.3rem;font-weight:700;font-family:var(--font-num);letter-spacing:.01em}
 /* ホームのハシゴ：組み方・日程・時間をその場で変える */
-.hctl{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:11px}
-.hrow{display:flex;gap:11px;align-items:flex-start}
-.hk{flex:none;min-width:3.4em;padding-top:8px;font-size:.78rem;font-weight:700;letter-spacing:.08em;color:var(--fg-faint)}
+.hctl{padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:6px}
+.hrow{display:flex;gap:8px;align-items:center}
+.hk{flex:none;min-width:3.2em;font-size:.72rem;font-weight:700;letter-spacing:.06em;color:var(--fg-faint)}
+.hctl input[type=time]{padding:3px 6px;font-size:.86rem}
 .hrow .row,.hrow .datechips{flex:1;min-width:0}
 .hrow .datechips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .hrow .datechips::-webkit-scrollbar{display:none}
 .hrow .chip{white-space:nowrap}
 .hplan{display:flex;flex-direction:column}
-.hstep{display:grid;grid-template-columns:auto 1fr auto auto;gap:11px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
-.hstep:first-child{border-top:0;padding-top:2px}
-.hstep .poster{width:46px}
-.hs-t{font-weight:500;font-size:.94rem;line-height:1.45;overflow-wrap:anywhere}
-.hs-s{font-size:.82rem;color:var(--fg-dim);margin-top:3px}
+.hstep{display:grid;grid-template-columns:auto 1fr auto auto;gap:9px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.hstep:first-child{border-top:0;padding-top:1px}
+.hstep .poster{width:40px}
+.hs-t{font-weight:500;font-size:.92rem;line-height:1.3;overflow-wrap:anywhere}
+.hs-s{font-size:.78rem;color:var(--fg-dim);margin-top:1px}
 .hs-w{text-align:right;white-space:nowrap;font-size:.98rem;font-weight:500}
 .hs-w small{display:block;font-size:.76em;font-weight:400;color:var(--fg-faint);margin-top:2px}
 .chain{font-size:.86rem;color:var(--fg-dim);line-height:1.6;overflow-wrap:anywhere}
 .chain b{color:var(--fg);font-weight:500}
-.nextrow{display:grid;grid-template-columns:44px 1fr auto auto;gap:10px;align-items:center;
-  padding:11px 16px;border-bottom:1px solid var(--line)}
+.nextrow{display:grid;grid-template-columns:40px 1fr auto auto;gap:9px;align-items:center;
+  padding:7px 14px;border-bottom:1px solid var(--line)}
 .nextrow:last-child{border-bottom:0}
-.nextrow img{width:44px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
-.nextrow .t{font-size:.92rem;font-weight:500;overflow-wrap:anywhere;line-height:1.5}
-.nextrow .s{font-size:.78rem;color:var(--fg-dim)}
+.nextrow img{width:40px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
+.nextrow .t{font-size:.92rem;font-weight:500;overflow-wrap:anywhere;line-height:1.35}
+.nextrow .s{font-size:.76rem;color:var(--fg-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nextrow .when{font-family:var(--font-num);font-size:.88rem;text-align:right;white-space:nowrap}
 .nextrow .when small{display:block;color:var(--fg-faint);font-size:.76rem}
-.soonrow{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+.soonrow{display:flex;gap:9px;align-items:center;padding:6px 14px;border-bottom:1px solid var(--line)}
 .soonrow:last-child{border-bottom:0}
-.soonrow img{width:40px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
-.soonrow .t{font-size:.9rem;font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere}
+.soonrow img{width:34px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
+.soonrow .t{font-size:.9rem;font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3}
 .star.mini{flex:none}
 .star{touch-action:manipulation}
-.notelist{margin:12px 0 0;padding-left:1.25em;display:flex;flex-direction:column;gap:7px;font-size:.9rem;line-height:1.6}
+.notelist{margin:10px 0 0;padding-left:1.25em;display:flex;flex-direction:column;gap:5px;font-size:.9rem;line-height:1.5}
 /* お知らせは本文の上に浮かせる（差し込むと、その分だけ画面が動くので） */
 #toast{position:fixed;z-index:50;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));pointer-events:none}
 .toast{max-width:600px;margin:0 auto;pointer-events:auto;display:flex;align-items:center;gap:10px;justify-content:space-between;
@@ -325,16 +347,16 @@ details.filterbox[open]>summary::before{content:"▾"}
   color:var(--fg);border-radius:999px;padding:6px 12px;font-size:.84rem}
 .statusbar{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--fg-faint);align-items:center}
 /* watched log */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:1px;background:var(--line);
   border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.stat{background:var(--surface);padding:13px 15px}
-.stat .v{font-family:var(--font-num);font-size:1.45rem;font-weight:700;line-height:1.2}
-.stat .k{font-size:.76rem;color:var(--fg-faint);letter-spacing:.06em}
-.logrow{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--line)}
+.stat{background:var(--surface);padding:10px 13px}
+.stat .v{font-family:var(--font-num);font-size:1.35rem;font-weight:700;line-height:1.2}
+.stat .k{font-size:.72rem;color:var(--fg-faint);letter-spacing:.02em;white-space:nowrap}
+.logrow{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:start;padding:8px 14px;border-bottom:1px solid var(--line)}
 .logrow:last-child{border-bottom:0}
-.logrow img{width:44px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
-.logrow .t{font-size:.94rem;font-weight:500;overflow-wrap:anywhere;line-height:1.5}
-.logrow .s{font-size:.78rem;color:var(--fg-dim);margin-top:2px}
+.logrow img{width:40px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
+.logrow .t{font-size:.94rem;font-weight:500;overflow-wrap:anywhere;line-height:1.35}
+.logrow .s{font-size:.78rem;color:var(--fg-dim);margin-top:1px}
 .logrow .memo{margin-top:6px;width:100%;font-size:.82rem;padding:4px 7px}
 .stars{display:flex;gap:1px}
 .stars button{appearance:none;border:0;background:none;cursor:pointer;color:var(--line-strong);font-size:1.05rem;line-height:1;padding:1px 0}
@@ -345,8 +367,8 @@ details.addbox>summary{cursor:pointer;font-size:.9rem;font-weight:500;color:var(
 details.addbox>summary::-webkit-details-marker{display:none}
 details.addbox>summary::before{content:"＋ ";color:var(--accent)}
 @media (max-width:460px){
-  .film{grid-template-columns:48px 1fr;row-gap:8px}
-  .film .film-act{grid-column:1/-1;flex-direction:row;justify-content:flex-end;align-items:center}
+  /* ★だけ右にいるので、せまくても行は折り返さない */
+  .film{grid-template-columns:44px 1fr auto;gap:9px;padding:8px 11px}
   .tl-item{grid-template-columns:1fr;gap:2px}
   .tl-time{flex-direction:row;gap:6px;align-items:baseline;justify-content:flex-start}
   .tl-gap .bar{margin-left:4px}
@@ -382,7 +404,7 @@ details.addbox>summary::before{content:"＋ ";color:var(--accent)}
 /* ---------------------------------------------------------------- state */
 const LS_KEY="cinema-hashigo-v1";
 const DATA_VERSION=9;
-const PRIO={3:{label:"必見",w:5000},2:{label:"気になる",w:3000},1:{label:"時間が合えば",w:1000}};
+const PRIO={3:{label:"必見",w:5000},2:{label:"気になる",w:3000},1:{label:"時間次第",w:1000}};
 /* 同梱データの映画館は端末をまたいでIDを揃える（移動時間の設定が共有できるように） */
 const BUNDLED=[
   {id:"b-nijo",      pref:"26", eid:"5009",
@@ -664,11 +686,12 @@ function theaterName(t,cls){
   return u?'<a class="thlink'+(cls?" "+cls:"")+'" href="'+h(u)+'" target="_blank" rel="noopener">'+
     h(t.name)+'<span class="ext">↗</span></a>':h(t.name);
 }
-function theaterLinks(t){
+function theaterLinks(t,short){
   const o=[];
-  if(siteUrl(t)) o.push('<a class="btn sm" href="'+h(siteUrl(t))+'" target="_blank" rel="noopener">公式サイト ↗</a>');
-  if(eigaTheaterUrl(t)) o.push('<a class="btn sm" href="'+h(eigaTheaterUrl(t))+'" target="_blank" rel="noopener">上映時間 ↗</a>');
-  o.push('<a class="btn sm" href="'+h(mapsPlace(t))+'" target="_blank" rel="noopener">地図 ↗</a>');
+  /* short のときは、劇場名そのものが公式サイトへのリンクになっている */
+  if(siteUrl(t)&&!short) o.push('<a class="btn sm" href="'+h(siteUrl(t))+'" target="_blank" rel="noopener">公式サイト ↗</a>');
+  if(eigaTheaterUrl(t)) o.push('<a class="btn sm" href="'+h(eigaTheaterUrl(t))+'" target="_blank" rel="noopener">上映時間↗</a>');
+  o.push('<a class="btn sm" href="'+h(mapsPlace(t))+'" target="_blank" rel="noopener">地図↗</a>');
   return o.join("");
 }
 
@@ -1156,7 +1179,9 @@ const NOTES=[
     "★の見た目をどの画面でも同じにして、押したときに跳ねるようにした",
     "エリアの選択と、アンケート・設定・パッチノートを右上の☰にまとめた",
     "☰は枠なしの三本線にして、押しているあいだは✕に変わるようにした",
-    "☰のメニューは、上の帯のうしろから幕のように降りてくる。中身は動かないので画面が跳ねない"
+    "☰のメニューは、上の帯のうしろから幕のように降りてくる。中身は動かないので画面が跳ねない",
+    "間延びしていた画面を詰めた。行間と余白を縮め、ばらけていた文字とボタンを同じ行にまとめた",
+    "日付とボタン、ハシゴのまとめ、並び替えと件数、映画館の名前と行き先を、それぞれ1行にした"
   ]},
   {d:"2026-11-30", items:[
     "更新しても中身が消えてしまう不具合を直した（この端末に保存がないとき、クラウドの中身を捨てていた）",
@@ -1248,6 +1273,11 @@ function thumb(k,cls){
           :'<span class="poster '+(cls||"")+'"></span>';
 }
 
+/* 「2026年12月3日（金）」→「12/3（金）」。行をまたがせないため */
+function shortDate(v){
+  const m=String(v||"").match(/(\d{1,2})月(\d{1,2})日(（.）)?/);
+  return m?m[1]+"/"+m[2]+(m[3]||""):String(v||"");
+}
 /* 上映データがいつの分か。開いたときに取り直すので、ふつうは今日の日付が出る */
 function freshLabel(){
   if(st.syncing) return '上映データを更新中…';
@@ -1292,13 +1322,14 @@ function viewHome(){
   const d=new Date();
 
   o.push(moveCard());
-  o.push('<div class="hero"><div><div class="hero-date">'+
-    (d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）</div>'+
-    '<div class="hero-sub">'+h(g?g.name:"")+' ・ 映画館 '+ths.length+'館 ・ 気になる '+wishKeys.length+'本'+
-    (watchedStats().thisYear?' ・ 今年 '+watchedStats().thisYear+'本観た':'')+'</div>'+
-    '<div class="hero-sub freshline">'+freshLabel()+'</div></div>'+
+  /* 日付とボタンを1行に、数とデータの日付をその下の1行にまとめる */
+  const ws=watchedStats(), sep='<span class="sep">・</span>';
+  o.push('<div class="hero"><div class="herotop">'+
+    '<div class="hero-date">'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）</div>'+
     '<div class="row"><button class="btn sm" data-act="go" data-tab="films">作品を探す</button>'+
-    '<button class="btn sm" data-act="go" data-tab="theaters">映画館</button></div></div>');
+    '<button class="btn sm" data-act="go" data-tab="theaters">映画館</button></div></div>'+
+    '<div class="hero-sub">'+h(g?g.name:"")+sep+'映画館 '+ths.length+'館'+sep+'気になる '+wishKeys.length+'本'+
+    (ws.thisYear?sep+'今年 '+ws.thisYear+'本観た':'')+sep+freshLabel()+'</div></div>');
 
   if(!ths.length){
     o.push('<div class="hcard"><div class="hcard-h"><span class="t">映画館</span></div>'+
@@ -1315,14 +1346,16 @@ function viewHome(){
   if(dates.length){
     const r=buildPlans(target,st.planMode==="random"?randomPool(target,8,st.roll):null);
     const p=r.plans[0];
+    const psum=p?'<span class="hsum">'+p.items.length+'本 '+hmLong(p.items[0].start)+'→'+
+      hmLong(p.items[p.items.length-1].end)+'</span>':'';
     o.push('<div class="hcard lead-plan"><div class="hcard-h">'+
-      '<span class="t">'+(isToday?"今日のハシゴ":dateLabel(target)+"のハシゴ")+'</span>'+
+      '<span class="t">'+(isToday?"今日のハシゴ":dateLabel(target)+"のハシゴ")+'</span>'+psum+
       '<button class="btn sm" data-act="go" data-tab="plan">くわしく</button></div>');
     /* プランのタブまで行かなくても、ここで組み方・日程・時間を変えられる */
     o.push('<div class="hctl">'+
       '<div class="hrow"><span class="hk">組み方</span><div class="row gchips">'+
         '<button class="chip" data-act="pmode" data-m="random" aria-pressed="'+(st.planMode==="random")+'">くじ引き</button>'+
-        '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる作品から</button>'+
+        '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる</button>'+
         (st.planMode==="random"?'<button class="btn sm ghost" data-act="reroll">引き直す</button>':'')+
       '</div></div>'+
 
@@ -1333,10 +1366,8 @@ function viewHome(){
       '</div></div></div>');
     o.push('<div class="hcard-b">');
     if(p){
-      const first=p.items[0], last=p.items[p.items.length-1];
-      o.push('<div class="bigline">'+p.items.length+'本 　'+hmLong(first.start)+' → '+hmLong(last.end)+'</div>'+
-        /* 「A（12:45 ○○）→ B（…）」と文章でつなぐと読みにくいので、1本ずつの行にする */
-        '<div class="hplan">'+p.items.map(s=>{
+      /* まとめは見出しの行に出してあるので、ここは1本ずつの行だけ */
+      o.push('<div class="hplan">'+p.items.map(s=>{
           const t=theaterById(s.theaterId);
           return '<div class="hstep">'+thumb(s.key)+
             '<div><div class="hs-t">'+h(s.title)+'</div>'+
@@ -1390,7 +1421,7 @@ function viewHome(){
     for(const f of pick.slice(0,6)){
       o.push('<div class="soonrow">'+thumb(f.key)+
         '<span class="t">'+h(f.title)+'</span>'+
-        '<span class="badge soon">'+h(f.date||"公開日未定")+'</span>'+
+        '<span class="badge soon">'+h(f.date?shortDate(f.date):"未定")+'</span>'+
         '<button class="star mini'+(st.wish[f.key]?' on':'')+'" data-act="togglewish" data-key="'+h(f.key)+
         '" data-title="'+h(f.title)+'" aria-label="気になる">'+(st.wish[f.key]?"★":"☆")+'</button></div>');
     }
@@ -1403,10 +1434,10 @@ function viewHome(){
       '<button class="btn sm" data-act="go" data-tab="theaters">登録を編集</button></div>');
     o.push('<div class="gcwrap">'+groupChips()+'</div>');
     for(const t of ths){
-      o.push('<div class="throw"><div><div class="t">'+
-        '<span class="swatch" style="background:'+theaterColor(t.id)+'"></span>'+h(t.name)+'</div>'+
+      o.push('<div class="throw"><div class="tw"><div class="t">'+
+        '<span class="swatch" style="background:'+theaterColor(t.id)+'"></span>'+theaterName(t)+'</div>'+
         (t.address?'<div class="s">'+h(t.address)+'</div>':'')+'</div>'+
-        '<div class="row thlinks">'+theaterLinks(t)+'</div></div>');
+        '<div class="row thlinks">'+theaterLinks(t,true)+'</div></div>');
     }
     o.push('</div>');
   }
@@ -1449,9 +1480,9 @@ function nearCard(){
     o.push('<div class="hcard-b"><div class="chain">40km以内で、まだ入れていない映画館はありませんでした。</div></div>');
   }else{
     for(const x of r.list){
-      o.push('<div class="throw"><div><div class="t">'+h(x.name)+'</div>'+
+      o.push('<div class="throw"><div class="tw"><div class="t">'+h(x.name)+'</div>'+
         '<div class="s">'+nearWhere(x)+' ・ '+h(x.pref)+(x.area?' '+h(x.area):'')+'</div></div>'+
-        '<button class="btn sm" data-act="addnear" data-n="'+h(x.name)+'">このエリアに追加</button></div>');
+        '<button class="btn sm" data-act="addnear" data-n="'+h(x.name)+'">＋ 追加</button></div>');
     }
   }
   o.push('</div>');
@@ -1485,7 +1516,7 @@ function viewWatched(){
   o.push('<div class="stats">'+
     '<div class="stat"><div class="v">'+s.total+'</div><div class="k">通算</div></div>'+
     '<div class="stat"><div class="v">'+s.thisYear+'</div><div class="k">'+yr+'年</div></div>'+
-    '<div class="stat"><div class="v">'+Math.floor(s.mins/60)+'<span style="font-size:.6em">時間</span></div><div class="k">劇場で過ごした</div></div>'+
+    '<div class="stat"><div class="v">'+Math.floor(s.mins/60)+'<span style="font-size:.6em">時間</span></div><div class="k">劇場で</div></div>'+
     '<div class="stat"><div class="v">'+(s.avg?s.avg.toFixed(1):"—")+'</div><div class="k">平均評価</div></div></div>');
 
   const titles=[...new Set(nowShowing().map(f=>f.title).concat(st.catalog.map(f=>f[0])))].slice(0,400);
@@ -1556,7 +1587,8 @@ function viewWatched(){
 const BANDS=[["am","朝","〜12時"],["pm","昼","12〜17時"],["eve","夕","17〜20時"],["night","夜","20時〜"]];
 const LENS=[["s","〜100分"],["m","100〜140分"],["l","140分〜"]];
 const bandOf=m=>m<720?"am":m<1020?"pm":m<1200?"eve":"night";
-const SORTS=[["soon","次の回が近い順"],["rate","評価が高い順"],["fit","好みに合う順"]];
+/* 短い名前・押したときの説明 */
+const SORTS=[["soon","次の回","次の回が近い順"],["rate","評価","評価が高い順"],["fit","好み","好みに合う順"]];
 /* 観た記録から、その人の傾向をだす（よく行く館・よく観る長さ・よく行く時間帯） */
 function tasteProfile(){
   const th={},bands={}; let n=0,lensum=0,lenn=0;
@@ -1699,11 +1731,11 @@ function viewFilms(){
   if(st.filmMode==="now"&&!ths.length)
     return o.join("")+'<div class="empty">このエリアにはまだ映画館がありません。「映画館」タブで登録してください。</div>';
 
-  o.push('<div class="filmbar"><input type="text" id="q" enterkeyhint="search" placeholder="作品名で絞り込む" value="'+h(st.filmQuery)+'">'+
+  o.push('<div class="fbar">'+
+    '<div class="filmbar"><input type="text" id="q" enterkeyhint="search" placeholder="作品名で探す" value="'+h(st.filmQuery)+'">'+
     (st.filmQuery?'<button class="btn ghost sm" data-act="qclear">×</button>':'')+
-    (wishKeys.length&&st.filmMode==="wish"?'<button class="btn ghost" data-act="clearwish">全部外す</button>':'')+'</div>');
-
-  if(st.filmMode!=="soon") o.push(filterPanel(ths));
+    (wishKeys.length&&st.filmMode==="wish"?'<button class="btn ghost sm" data-act="clearwish">全部外す</button>':'')+'</div>'+
+    (st.filmMode!=="soon"?filterPanel(ths):'')+'</div>');
 
   o.push('<div id="flist">'+filmsBody()+'</div>');
   return o.join("");
@@ -1756,12 +1788,14 @@ function maybeOther(){
 function filmsBody(){
   const list=currentList(), o=[], extra=maybeOther();
   const narrowed=filtersOn()||!!st.filmQuery;
+  const hits=list.length+'件'+(narrowed?'<span class="note"> / 絞り込み中</span>':'');
   if(st.filmMode!=="soon") o.push('<div class="sortbar"><span class="sk">並び</span>'+
-    SORTS.map(x=>'<button class="chip" data-act="fsort" data-v="'+x[0]+'" aria-pressed="'+
+    SORTS.map(x=>'<button class="chip" data-act="fsort" data-v="'+x[0]+'" title="'+x[2]+'" aria-pressed="'+
       (st.filmSort===x[0]?"true":"false")+'">'+x[1]+'</button>').join("")+
+    '<span class="hits">'+hits+'</span>'+
     (st.filmSort==="fit"&&!st.watched.length
       ?'<span class="note">観た記録がまだないので、評価の高い順で出しています</span>':'')+'</div>');
-  o.push('<div class="hitnote">'+list.length+'件'+(narrowed?'<span class="note"> / 絞り込み中</span>':'')+'</div>');
+  else o.push('<div class="hitnote">'+hits+'</div>');
 
   if(st.filmMode==="soon"){
     o.push(list.length?renderFilmList(list,"soon")
@@ -1816,22 +1850,25 @@ function renderFilmList(list,mode){
       meta.push(u
         ?'<a class="badge thbadge" style="border-color:'+theaterColor(id)+'" href="'+h(u)+'" target="_blank" rel="noopener">'+h(t.name)+' ↗</a>'
         :'<span class="badge" style="border-color:'+theaterColor(id)+'">'+h(t.name)+'</span>'); }
+    /* 作品情報・優先度・「観た」は、ボタンだけの行を作らずに1行へまとめる */
+    const acts=[];
+    if(c) acts.push(eigaLink(c));
+    if(w) acts.push('<select data-act="prio" data-key="'+h(f.key)+'">'+
+      [3,2,1].map(p=>'<option value="'+p+'"'+(w.priority===p?" selected":"")+'>'+PRIO[p].label+'</option>').join("")+
+      '</select>');
+    if(mode!=="soon") acts.push('<button class="btn ghost sm" data-act="watch" data-key="'+h(f.key)+'" data-title="'+
+      h(f.title)+'" data-rt="'+(f.runtime||0)+'">観た</button>');
     o.push('<div class="film'+(w?" on":"")+'">'+
       posterOf(c)+
       '<div><div class="film-t">'+h(f.title)+'</div>'+
         '<div class="film-m">'+meta.join("")+'</div>'+
         (mode!=="soon"?timeLine(f):'')+
         (f.synopsis?'<div class="film-s">'+h(f.synopsis)+'…</div>':'')+
-        (c?'<div class="film-m" style="margin-top:5px">'+eigaLink(c)+'</div>':'')+
+        (acts.length?'<div class="film-m acts">'+acts.join("")+'</div>':'')+
       '</div>'+
       '<div class="film-act">'+
         '<button class="star'+(w?" on":"")+'" data-act="togglewish" data-key="'+h(f.key)+'" data-title="'+h(f.title)+'" '+
           'aria-pressed="'+(w?"true":"false")+'" title="気になるに入れる">'+(w?"★":"☆")+'</button>'+
-        (w?'<select data-act="prio" data-key="'+h(f.key)+'">'+
-          [3,2,1].map(p=>'<option value="'+p+'"'+(w.priority===p?" selected":"")+'>'+PRIO[p].label+'</option>').join("")+
-          '</select>':'')+
-        (mode!=="soon"?'<button class="btn ghost sm" data-act="watch" data-key="'+h(f.key)+'" data-title="'+
-          h(f.title)+'" data-rt="'+(f.runtime||0)+'">観た</button>':'')+
       '</div></div>');
   }
   o.push('</div>');
@@ -1854,7 +1891,7 @@ function viewPlan(){
   o.push('<div class="card"><div class="eyebrow">組み方</div>'+
     '<div class="row gchips" style="margin-top:8px">'+
       '<button class="chip" data-act="pmode" data-m="random" aria-pressed="'+(st.planMode==="random")+'">くじ引き</button>'+
-      '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる作品から</button>'+
+      '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる</button>'+
       (st.planMode==="random"?'<button class="btn sm ghost" data-act="reroll">引き直す</button>':'')+
     '</div>'+
     '<p class="note" style="margin-top:8px">'+
