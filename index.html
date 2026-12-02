@@ -66,15 +66,26 @@ a{color:var(--accent)}
 .menubtn[aria-expanded="true"] .bars{background:transparent}
 .menubtn[aria-expanded="true"] .bars::before{transform:translateY(8px) rotate(45deg)}
 .menubtn[aria-expanded="true"] .bars::after{transform:translateY(-8px) rotate(-45deg)}
-/* 開いたら、画面いっぱいの帯に縦ならびで出す */
-.menupanel{display:none;border-top:1px solid var(--line);padding:18px 0 22px;text-align:center}
-.menupanel.open{display:block}
+/* メニューは上の帯のうしろから幕のように降りてきて、中身にかぶさる。
+   中身そのものは動かないので、開け閉めで画面が跳ねない。          */
+.menuhold{position:absolute;top:100%;left:0;right:0;overflow:hidden;pointer-events:none}
+.menuhold.open{pointer-events:auto}
+.menupanel{transform:translateY(-100%);transition:transform .28s cubic-bezier(.22,.61,.36,1);
+  background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--shadow);
+  padding:18px max(16px,env(safe-area-inset-left,0px)) 22px;text-align:center}
+.menupanel.open{transform:translateY(0)}
+.menupanel>*{max-width:940px;margin-left:auto;margin-right:auto}
 .menupanel .areapick{justify-content:center}
 .menupanel .mtabs{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:16px}
 .menupanel .mtab{appearance:none;background:none;border:0;border-radius:9px;padding:13px 20px;
   color:var(--fg);font-size:1rem;font-weight:600;cursor:pointer;width:100%;max-width:280px}
 .menupanel .mtab[aria-selected="true"]{color:var(--accent)}
 .menupanel .mtab:hover{background:var(--surface-2)}
+/* 幕のうしろは、すこし暗くする（どこを押しても閉じられる） */
+.menudim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;
+  transition:opacity .25s;z-index:20}
+.menudim.open{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.menupanel{transition:none}}
 /* 題字だけ横にすこし伸ばす（transformなので、まわりの位置は動かない） */
 .brand h1{font-family:var(--font-logo);font-weight:400;font-size:1.65rem;letter-spacing:.01em;line-height:1.15;
   display:inline-block;transform:scaleX(1.08);transform-origin:center;margin:0 6px}
@@ -92,8 +103,14 @@ a{color:var(--accent)}
   .tab{padding:10px 7px;font-size:.88rem}
   .tab .cnt{font-size:.72rem;margin-left:2px}
 }
-main{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 80px}
+main{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 80px;
+  overflow-x:clip;touch-action:pan-y pinch-zoom}
 section{display:flex;flex-direction:column;gap:16px}
+/* 指に合わせて動かす入れもの。となりのタブは真横に置いて、いっしょにずらす */
+.vwrap{position:relative}
+#vghost{position:absolute;top:0;width:100%;display:none}
+/* それ自体が横に流れるところは、そのまま横へ動かせるように戻す */
+.hrow .datechips,.daybar,.tabs,.filterbox .datechips{touch-action:auto}
 .lead{color:var(--fg-dim);font-size:.9rem;max-width:62ch;margin:0}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
@@ -346,11 +363,16 @@ details.addbox>summary::before{content:"＋ ";color:var(--accent)}
     <button class="menubtn" id="menubtn" aria-label="メニュー" aria-expanded="false"><span class="bars"></span></button>
   </div>
   <div class="tabs" role="tablist" id="tabs"></div>
-  <div class="menupanel" id="menupanel"></div>
-</div></div>
+</div>
+<div class="menuhold" id="menuhold"><div class="menupanel" id="menupanel"></div></div>
+</div>
+<div class="menudim" id="menudim"></div>
 
 <main>
-  <section id="view"></section>
+  <div class="vwrap" id="vwrap">
+    <section id="view"></section>
+    <section id="vghost" aria-hidden="true"></section>
+  </div>
 </main>
 <div id="toast"></div>
 
@@ -1122,7 +1144,7 @@ const NOTES=[
   {d:"2026-12-03", items:[
     "★を押したら、押したところに「気になるに追加」が出るようにした（下のお知らせだけだと見落とすため）",
     "上のタブ（ホーム・作品・プラン・観た記録・映画館）を真ん中にそろえた",
-    "横にスライドしても、となりのタブに移れるようにした",
+    "横にスライドしても、となりのタブに移れるようにした。となりの画面が指について来て、そのままつながって動く",
     "作品の一覧に、その日の上映時刻を出すようにした",
     "作品の並びを選べるようにした（次の回が近い順・評価が高い順・好みに合う順）",
     "「好みに合う順」は、観た記録のよく行く館・よく観る長さ・よく行く時間帯から並べる",
@@ -1133,7 +1155,9 @@ const NOTES=[
     "日付をえらぶところから、過ぎた日を外した",
     "画像がない作品は、枠のなかに NO IMAGE と出すようにした",
     "★の見た目をどの画面でも同じにして、押したときに跳ねるようにした",
-    "エリアの選択と、アンケート・設定・パッチノートを右上の☰にまとめた"
+    "エリアの選択と、アンケート・設定・パッチノートを右上の☰にまとめた",
+    "☰は枠なしの三本線にして、押しているあいだは✕に変わるようにした",
+    "☰のメニューは、上の帯のうしろから幕のように降りてくる。中身は動かないので画面が跳ねない"
   ]},
   {d:"2026-11-30", items:[
     "更新しても中身が消えてしまう不具合を直した（この端末に保存がないとき、クラウドの中身を捨てていた）",
@@ -1203,11 +1227,15 @@ function renderChrome(){
   if(mb) mb.setAttribute("aria-expanded",st.menuOpen?"true":"false");
   const mp=document.getElementById("menupanel");
   if(mp){
-    mp.className="menupanel"+(st.menuOpen?" open":"");
-    mp.innerHTML=st.menuOpen?(area+'<div class="mtabs">'+TABS.filter(t=>t.sub).map(t=>
+    mp.innerHTML=area+'<div class="mtabs">'+TABS.filter(t=>t.sub).map(t=>
       '<button class="mtab" data-tab="'+t.id+'" aria-selected="'+(st.tab===t.id)+'">'+h(t.label)+
-      '</button>').join("")+'</div>'):"";
+      '</button>').join("")+'</div>';
+    mp.className="menupanel"+(st.menuOpen?" open":"");
   }
+  const mh=document.getElementById("menuhold");
+  if(mh) mh.className="menuhold"+(st.menuOpen?" open":"");
+  const md=document.getElementById("menudim");
+  if(md) md.className="menudim"+(st.menuOpen?" open":"");
 }
 
 /* --- home --- */
@@ -2140,19 +2168,30 @@ function viewSettings(){
 }
 
 let toTop=false;
+function viewFor(tab){
+  return tab==="home"?viewHome():
+    tab==="films"?viewFilms():
+    tab==="plan"?viewPlan():
+    tab==="watched"?viewWatched():
+    tab==="theaters"?viewTheaters():
+    tab==="survey"?viewSurvey():
+    tab==="notes"?viewNotes():viewSettings();
+}
+/* スライド中に、となりのタブの中身を先に作っておくため */
+function viewHTML(tab){
+  const keep=st.tab;
+  st.tab=tab;
+  let html="";
+  try{ html=viewFor(tab); }catch(e){ html=""; }
+  st.tab=keep;
+  return html;
+}
 function render(){
   const y=toTop?0:window.scrollY;   /* 押した場所から画面が飛ばないように */
   toTop=false;
   ensureGroups();
   renderChrome();
-  document.getElementById("view").innerHTML=
-    st.tab==="home"?viewHome():
-    st.tab==="films"?viewFilms():
-    st.tab==="plan"?viewPlan():
-    st.tab==="watched"?viewWatched():
-    st.tab==="theaters"?viewTheaters():
-    st.tab==="survey"?viewSurvey():
-    st.tab==="notes"?viewNotes():viewSettings();
+  document.getElementById("view").innerHTML=viewFor(st.tab);
   if(window.scrollY!==y) window.scrollTo(0,y);
   paintToast();
 }
@@ -2201,10 +2240,21 @@ document.addEventListener("error",function(ev){
   if(t.parentNode) t.parentNode.replaceChild(s,t);
 },true);
 
-/* 横にスライドしてタブを移動する。日付の帯など、それ自体が横に流れる
-   ところから始めたときは、そちらのスクロールを邪魔しない。          */
+/* 横にスライドしてタブを移動する。となりのタブを真横に置いて指について
+   来るように動かし、指を離した側へ最後まで滑らせる。日付の帯など、それ
+   自体が横に流れるところから始めたときは、そちらを邪魔しない。       */
 (function(){
-  let x0=null,y0=null,t0=0,skip=false;
+  const GAP=24;                                   /* 画面のあいだの隙間 */
+  const EASE="transform .26s cubic-bezier(.22,.61,.36,1)";
+  let x0=0,y0=0,t0=0,dx=0,dir=0,target=null,lock=false,skip=true,busy=false;
+  const wrap=()=>document.getElementById("vwrap");
+  const ghost=()=>document.getElementById("vghost");
+  function neighbour(d){
+    const m=TABS.filter(x=>!x.sub), i=m.findIndex(x=>x.id===st.tab);
+    if(i<0) return null;                          /* ☰の中のタブからは送らない */
+    const j=d<0?i+1:i-1;
+    return (j>=0&&j<m.length)?m[j].id:null;
+  }
   function scrollsSideways(el){
     for(let n=el;n&&n!==document.body;n=n.parentElement){
       if(n.scrollWidth-n.clientWidth>8){
@@ -2214,26 +2264,65 @@ document.addEventListener("error",function(ev){
     }
     return false;
   }
+  function reset(){
+    const w=wrap(),g=ghost();
+    if(w){ w.style.transition=""; w.style.transform=""; }
+    if(g){ g.style.display="none"; g.innerHTML=""; }
+    lock=false; busy=false; dir=0; target=null; dx=0;
+  }
   document.addEventListener("touchstart",function(ev){
-    if(ev.touches.length!==1){ x0=null; return; }
+    if(busy||ev.touches.length!==1){ skip=true; return; }
     const el=ev.target&&ev.target.nodeType===1?ev.target:null;
-    skip=!el||scrollsSideways(el)||!!el.closest("input,textarea,select,.tabs,.daybar,.menupanel");
+    skip=!el||!el.closest("main")||scrollsSideways(el)
+      ||!!el.closest("input,textarea,select,.daybar,.menupanel,.stars");
     const t=ev.touches[0];
-    x0=t.clientX; y0=t.clientY; t0=Date.now();
+    x0=t.clientX; y0=t.clientY; t0=Date.now(); dx=0; lock=false;
   },{passive:true});
-  document.addEventListener("touchend",function(ev){
-    const sx=x0; x0=null;
-    if(sx==null||skip||!ev.changedTouches.length) return;
-    const t=ev.changedTouches[0];
-    const dx=t.clientX-sx, dy=t.clientY-y0;
-    if(Date.now()-t0>700) return;
-    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6) return;
-    const main=TABS.filter(x=>!x.sub), i=main.findIndex(x=>x.id===st.tab);
-    if(i<0) return;                       /* ☰の中のタブからは送らない */
-    const j=dx<0?i+1:i-1;
-    if(j<0||j>=main.length) return;
-    st.tab=main[j].id; st.menuOpen=false; st.msg=null; st.showAll=false; toTop=true; render();
+  document.addEventListener("touchmove",function(ev){
+    if(skip||busy||ev.touches.length!==1) return;
+    const t=ev.touches[0], mx=t.clientX-x0, my=t.clientY-y0;
+    if(!lock){
+      if(Math.abs(my)>9&&Math.abs(my)>=Math.abs(mx)){ skip=true; return; }  /* たてスクロール */
+      if(Math.abs(mx)<14) return;
+      lock=true; dir=mx<0?-1:1;
+      target=neighbour(dir);
+      const g=ghost();
+      if(g&&target){
+        g.style.left=(dir<0?"calc(100% + "+GAP+"px)":"calc(-100% - "+GAP+"px)");
+        g.innerHTML=viewHTML(target);
+        g.style.display="block";
+      }
+      const w=wrap(); if(w) w.style.transition="";
+    }
+    /* 端や、途中で向きを変えたときは、すこし引っぱるだけにする */
+    dx=(!target||(dir<0&&mx>0)||(dir>0&&mx<0))?mx/4:mx;
+    const w=wrap();
+    if(w) w.style.transform="translate3d("+dx.toFixed(1)+"px,0,0)";
+    if(ev.cancelable) ev.preventDefault();
+  },{passive:false});
+  document.addEventListener("touchend",function(){
+    if(!lock||busy){ skip=true; return; }
+    const w=wrap();
+    if(!w){ reset(); return; }
+    const width=w.clientWidth||1;
+    const quick=(Date.now()-t0)<340&&Math.abs(dx)>50;
+    const go=!!target&&(Math.abs(dx)>width*0.28||quick);
+    busy=true;
+    w.style.transition=EASE;
+    if(go){
+      const to=target, end=(dir<0?-(width+GAP):(width+GAP));
+      w.style.transform="translate3d("+end+"px,0,0)";
+      setTimeout(function(){
+        reset();
+        st.tab=to; st.menuOpen=false; st.msg=null; st.showAll=false; toTop=true;
+        render();
+      },265);
+    }else{
+      w.style.transform="translate3d(0,0,0)";
+      setTimeout(reset,265);
+    }
   },{passive:true});
+  document.addEventListener("touchcancel",function(){ if(lock) reset(); skip=true; },{passive:true});
 })();
 
 /* -------------------------------------------------------------- events */
