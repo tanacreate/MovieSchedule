@@ -1,6 +1,6 @@
-<title>見たい映画リスト</title>
+<title>MyMovieMenu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&family=Londrina+Solid:wght@300&display=swap">
 <style>
 /* Layout: sticky bar with area switch + tabs over one 940px column; poster rows for films, plans as a day bar plus a stub-style timeline. */
 :root{
@@ -14,6 +14,7 @@
   --shadow:0 1px 2px rgba(20,22,28,.06), 0 6px 18px rgba(20,22,28,.05);
   --font-ui:"Zen Kaku Gothic New",system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
   --font-num:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-logo:"Londrina Solid","Zen Kaku Gothic New",system-ui,sans-serif;
   --r:12px;
 }
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
@@ -49,7 +50,7 @@ a{color:var(--accent)}
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
 .topbar-in{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 0}
 .brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
-.brand h1{font-size:1.2rem}
+.brand h1{font-family:var(--font-logo);font-weight:300;font-size:1.65rem;letter-spacing:.01em;line-height:1.15}
 .areapick{display:flex;align-items:center;gap:6px;font-size:.86rem;color:var(--fg-dim)}
 .areapick select{padding:4px 8px;font-size:.88rem}
 .tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
@@ -279,7 +280,7 @@ details.addbox>summary::before{content:"＋ ";color:var(--accent)}
 
 <div class="topbar"><div class="topbar-in">
   <div class="brand">
-    <h1>見たい映画リスト</h1>
+    <h1>MyMovieMenu</h1>
     <div class="areapick" id="areapick"></div>
   </div>
   <div class="tabs" role="tablist" id="tabs"></div>
@@ -1045,7 +1046,8 @@ const NOTES=[
     "引き継ぎリンクを足した。ほかの端末にも、Claude版とWeb版のあいだにも移せる",
     "はじめの映画館えらびで、何館でも選んでから始められるようにした",
     "作品を探したとき、もう一方（上映中／公開予定）にある作品を「もしかして、これですか？」で出すようにした",
-    "引き継ぎをQRコードでも渡せるようにした"
+    "引き継ぎをQRコードでも渡せるようにした",
+    "名前を「MyMovieMenu」にした（書体は Londrina Solid 300）"
   ]},
   {d:"2026-11-30（2回目）", items:[
     "ホームのハシゴに、組み方と時間の欄を付けた",
