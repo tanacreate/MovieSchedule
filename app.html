@@ -190,7 +190,14 @@ label.fld{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(-
 .filmbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .filmbar input[type=text]{flex:1 1 120px;min-width:0}
 .filmlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
-.film{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:start;padding:13px 13px;border-bottom:1px solid var(--line)}
+/* サムネ｜題名まわり｜★ の3列。上映時刻と下のボタンは★の下まで伸ばす */
+.film{display:grid;grid-template-columns:52px 1fr auto;column-gap:calc(12px + 4mm);row-gap:0;
+  align-items:start;padding:13px 13px;border-bottom:1px solid var(--line)}
+.film>.poster{grid-row:1;align-self:start}
+.film-main{grid-column:2;min-width:0}
+.film>.film-act{grid-column:3;grid-row:1}
+/* 上映時刻とボタンは、行いっぱいを使う（時刻を4つそろえて置けるように） */
+.film>.times,.film>.film-s,.film>.acts{grid-column:1/-1;min-width:0}
 .film:last-child{border-bottom:0}
 .film.on{background:var(--accent-soft)}
 .poster{width:52px;aspect-ratio:2/3;border-radius:4px;background:var(--surface-3);object-fit:cover;display:block}
@@ -205,10 +212,18 @@ span.poster::after{content:"NO\AIMAGE";white-space:pre}
 .film-s{font-size:.8rem;color:var(--fg-faint);margin-top:7px;line-height:1.55}
 .film-act{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
 /* その作品の、きょう（または絞り込んだ日）の上映時刻 */
-.times{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:10px}
-.times .tk{font-size:.76rem;color:var(--fg-dim);font-weight:500}
-.tchip{font-family:var(--font-num);font-size:.86rem;font-weight:600;border:1px solid var(--line-strong);border-left-width:3px;border-radius:6px;padding:2px 7px;color:var(--fg)}
-.times.none{font-size:.78rem;color:var(--fg-faint)}
+/* 上映時刻は1列に4つずつ。4つまでなら折り返さない */
+.times{display:flex;gap:6px;align-items:flex-start;margin-top:10px}
+.times .tk{font-size:.76rem;color:var(--fg-dim);font-weight:500;flex:none;padding-top:3px}
+.tgrid{flex:1;min-width:0;max-width:276px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+/* 画面が広いときは、間があきすぎないように8つずつ */
+@media (min-width:560px){ .tgrid{grid-template-columns:repeat(8,minmax(0,1fr));max-width:560px} }
+.tgrid .tchip{justify-self:start}
+.tgrid .more{grid-column:1/-1;margin-top:1px}
+.tchip{font-family:var(--font-num);font-size:.84rem;font-weight:600;border:1px solid var(--line-strong);border-left-width:3px;border-radius:6px;padding:2px 6px;color:var(--fg);white-space:nowrap}
+.times.none{display:block;font-size:.78rem;color:var(--fg-faint)}
+/* とてもせまい画面では3つずつ */
+@media (max-width:350px){ .tgrid{grid-template-columns:repeat(3,minmax(0,1fr))} }
 .sortbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0 1px}
 .sortbar .sk{font-size:.78rem;color:var(--fg-dim)}
 /* 件数は並び替えと同じ行の右はしに */
@@ -378,7 +393,7 @@ details.addbox>summary::-webkit-details-marker{display:none}
 details.addbox>summary::before{content:"＋ ";color:var(--accent)}
 @media (max-width:460px){
   /* ★だけ右にいるので、せまくても行は折り返さない */
-  .film{grid-template-columns:46px 1fr auto;gap:10px;padding:12px 11px}
+  .film{grid-template-columns:46px 1fr auto;column-gap:calc(8px + 4mm);row-gap:0;padding:12px 11px}
   .tl-item{grid-template-columns:1fr;gap:2px}
   .tl-time{flex-direction:row;gap:6px;align-items:baseline;justify-content:flex-start}
   .tl-gap .bar{margin-left:4px}
@@ -1193,7 +1208,8 @@ const NOTES=[
     "間延びしていた画面を詰めた。行間と余白を縮め、ばらけていた文字とボタンを同じ行にまとめた",
     "日付とボタン、ハシゴのまとめ、並び替えと件数、映画館の名前と行き先を、それぞれ1行にした",
     "タブの下線が、切り替えたときに横へすべるようにした。横スライド中は指に合わせて途中まで動く",
-    "作品の一覧は詰めすぎていたので、サムネ・題名・上映時刻・作品情報のあいだにゆとりを戻した"
+    "作品の一覧は詰めすぎていたので、サムネ・題名・上映時刻・作品情報のあいだにゆとりを戻した",
+    "作品の行は、サムネと文字のあいだを広げ、上映時刻を1列に4つずつそろえて並べるようにした"
   ]},
   {d:"2026-11-30", items:[
     "更新しても中身が消えてしまう不具合を直した（この端末に保存がないとき、クラウドの中身を捨てていた）",
@@ -1680,10 +1696,12 @@ function timeLine(f){
   }
   if(!list.length) return '<div class="times none">このあとの回はありません</div>';
   const show=list.slice(0,8);
-  return '<div class="times"><span class="tk">'+h(label)+'</span>'+
+  /* 4つずつそろえて並べたいので、時刻だけをひとまとめにする */
+  return '<div class="times"><span class="tk">'+h(label)+'</span><div class="tgrid">'+
     show.map(s=>'<span class="tchip" style="border-left-color:'+theaterColor(s.theaterId)+'" title="'+
       h((theaterById(s.theaterId)||{}).name||"")+'">'+hm(s.start)+'</span>').join("")+
-    (list.length>show.length?'<span class="note">ほか'+(list.length-show.length)+'回</span>':'')+'</div>';
+    (list.length>show.length?'<span class="note more">ほか'+(list.length-show.length)+'回</span>':'')+
+    '</div></div>';
 }
 function filtersOn(){
   const f=st.filters;
@@ -1904,16 +1922,16 @@ function renderFilmList(list,mode){
       h(f.title)+'" data-rt="'+(f.runtime||0)+'">観た</button>');
     o.push('<div class="film'+(w?" on":"")+'">'+
       posterOf(c)+
-      '<div><div class="film-t">'+h(f.title)+'</div>'+
-        '<div class="film-m">'+meta.join("")+'</div>'+
-        (mode!=="soon"?timeLine(f):'')+
-        (f.synopsis?'<div class="film-s">'+h(f.synopsis)+'…</div>':'')+
-        (acts.length?'<div class="film-m acts">'+acts.join("")+'</div>':'')+
-      '</div>'+
+      '<div class="film-main"><div class="film-t">'+h(f.title)+'</div>'+
+        '<div class="film-m">'+meta.join("")+'</div></div>'+
       '<div class="film-act">'+
         '<button class="star'+(w?" on":"")+'" data-act="togglewish" data-key="'+h(f.key)+'" data-title="'+h(f.title)+'" '+
           'aria-pressed="'+(w?"true":"false")+'" title="気になるに入れる">'+(w?"★":"☆")+'</button>'+
-      '</div></div>');
+      '</div>'+
+      (mode!=="soon"?timeLine(f):'')+
+      (f.synopsis?'<div class="film-s">'+h(f.synopsis)+'…</div>':'')+
+      (acts.length?'<div class="film-m acts">'+acts.join("")+'</div>':'')+
+      '</div>');
   }
   o.push('</div>');
   if(list.length>limit) o.push('<button class="btn ghost hidden-count" data-act="more">残り '+(list.length-limit)+' 件を表示</button>');
