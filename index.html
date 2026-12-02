@@ -1,7 +1,7 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>*,*::before,*::after{box-sizing:border-box}body{margin:0}</style></head><body>
 <title>MyMovieMenu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&family=Londrina+Solid:wght@300&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&family=Londrina+Solid:wght@400&display=swap">
 <style>
 /* Layout: sticky bar with area switch + tabs over one 940px column; poster rows for films, plans as a day bar plus a stub-style timeline. */
 :root{
@@ -51,7 +51,9 @@ a{color:var(--accent)}
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
 .topbar-in{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 0}
 .brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
-.brand h1{font-family:var(--font-logo);font-weight:300;font-size:1.65rem;letter-spacing:.01em;line-height:1.15}
+/* 題字だけ横にすこし伸ばす（transformなので、まわりの位置は動かない） */
+.brand h1{font-family:var(--font-logo);font-weight:400;font-size:1.65rem;letter-spacing:.01em;line-height:1.15;
+  display:inline-block;transform:scaleX(1.08);transform-origin:left center;margin-right:10px}
 .areapick{display:flex;align-items:center;gap:6px;font-size:.86rem;color:var(--fg-dim)}
 .areapick select{padding:4px 8px;font-size:.88rem}
 .tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
@@ -1048,7 +1050,7 @@ const NOTES=[
     "はじめの映画館えらびで、何館でも選んでから始められるようにした",
     "作品を探したとき、もう一方（上映中／公開予定）にある作品を「もしかして、これですか？」で出すようにした",
     "引き継ぎをQRコードでも渡せるようにした",
-    "名前を「MyMovieMenu」にした（書体は Londrina Solid 300）"
+    "名前を「MyMovieMenu」にした（書体は Londrina Solid 400、横に少し伸ばしてある）"
   ]},
   {d:"2026-11-30（2回目）", items:[
     "ホームのハシゴに、組み方と時間の欄を付けた",
