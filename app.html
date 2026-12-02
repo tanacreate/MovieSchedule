@@ -49,14 +49,19 @@ a{color:var(--accent)}
 
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
 .topbar-in{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 0}
-/* 題字は真ん中。せまい画面では下の段にエリア、広い画面では右に置く */
-.brand{display:grid;grid-template-columns:1fr;justify-items:center;gap:4px}
-.brand .areapick{justify-self:end}
-@media (min-width:560px){
-  .brand{grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
-  .brand h1{grid-column:2}
-  .brand .areapick{grid-column:3}
-}
+/* 題字は真ん中。右はメニュー（エリアと、ふだん使わないタブはこの中） */
+.brand{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.brand h1{grid-column:2}
+.brand .menubtn{grid-column:3;justify-self:end}
+.menubtn{appearance:none;background:none;border:1px solid var(--line-strong);border-radius:9px;width:40px;height:34px;color:var(--fg-dim);font-size:1.1rem;line-height:1;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+.menubtn:hover{background:var(--surface-2);color:var(--fg)}
+.menubtn[aria-expanded="true"]{background:var(--surface-2);color:var(--fg);border-color:var(--accent)}
+.menupanel{display:none;border-top:1px solid var(--line);padding:12px 0 14px}
+.menupanel.open{display:block}
+.menupanel .mtabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.menupanel .mtab{appearance:none;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:9px 14px;color:var(--fg-dim);font-size:.92rem;font-weight:500;cursor:pointer}
+.menupanel .mtab[aria-selected="true"]{color:var(--fg);border-color:var(--accent)}
+.menupanel .mtab:hover{color:var(--fg);background:var(--surface-3)}
 /* 題字だけ横にすこし伸ばす（transformなので、まわりの位置は動かない） */
 .brand h1{font-family:var(--font-logo);font-weight:400;font-size:1.65rem;letter-spacing:.01em;line-height:1.15;
   display:inline-block;transform:scaleX(1.08);transform-origin:center;margin:0 6px}
@@ -64,7 +69,7 @@ a{color:var(--accent)}
 .areapick select{padding:4px 8px;font-size:.88rem}
 .tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:10px 13px;color:var(--fg-dim);font-weight:500;font-size:.94rem;cursor:pointer;white-space:nowrap;border-radius:6px 6px 0 0}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:10px 10px;color:var(--fg-dim);font-weight:500;font-size:.94rem;cursor:pointer;white-space:nowrap;border-radius:6px 6px 0 0}
 .tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
 .tab:hover{color:var(--fg);background:var(--surface-2)}
 .tab .cnt{font-family:var(--font-num);font-size:.8rem;color:var(--fg-faint);margin-left:4px}
@@ -84,6 +89,9 @@ section{display:flex;flex-direction:column;gap:16px}
 .btn.ghost:hover{background:var(--surface-2);color:var(--fg)}
 .btn.big{padding:11px 20px;font-size:1rem}
 .btn.sm{padding:3px 9px;font-size:.8rem}
+/* 押せないボタンは、押せるボタンより目立たせない */
+.btn[disabled],.btn.primary[disabled]{cursor:default;background:var(--surface-2);border-color:var(--line);color:var(--fg-faint)}
+.btn[disabled]:hover{background:var(--surface-2);filter:none}
 :is(button,input,select,textarea,a,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input[type=text],input[type=time],input[type=number],input[type=date],select,textarea{background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;padding:6px 9px;font-size:.92rem;max-width:100%}
 textarea{width:100%;min-height:140px;font-family:var(--font-num);font-size:.82rem;line-height:1.5;resize:vertical}
@@ -129,12 +137,27 @@ label.fld{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(-
 .film:last-child{border-bottom:0}
 .film.on{background:var(--accent-soft)}
 .poster{width:52px;aspect-ratio:2/3;border-radius:4px;background:var(--surface-3);object-fit:cover;display:block}
+/* 画像がない作品は、灰色の枠のなかに NO IMAGE と出す */
+span.poster{display:grid;place-items:center;border:1px dashed var(--line-strong);color:var(--fg-faint);font-size:.44rem;font-weight:700;letter-spacing:.04em;text-align:center;line-height:1.35}
+span.poster::after{content:"NO\AIMAGE";white-space:pre}
 .film-t{font-weight:500;font-size:.96rem;min-width:0;overflow-wrap:anywhere;line-height:1.5}
 .film-m{font-size:.78rem;color:var(--fg-dim);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:3px}
 .film-s{font-size:.8rem;color:var(--fg-faint);margin-top:4px;line-height:1.6}
 .film-act{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
-.star{appearance:none;background:none;border:1px solid var(--line-strong);border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--fg-faint);font-size:1.05rem;line-height:1;display:grid;place-items:center}
+/* その作品の、きょう（または絞り込んだ日）の上映時刻 */
+.times{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:7px}
+.times .tk{font-size:.76rem;color:var(--fg-dim);font-weight:500}
+.tchip{font-family:var(--font-num);font-size:.86rem;font-weight:600;border:1px solid var(--line-strong);border-left-width:3px;border-radius:6px;padding:2px 7px;color:var(--fg)}
+.times.none{font-size:.78rem;color:var(--fg-faint)}
+.sortbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 2px}
+.sortbar .sk{font-size:.78rem;color:var(--fg-dim)}
+.logedit{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:7px}
+.star{appearance:none;background:none;border:1px solid var(--line-strong);border-radius:8px;width:38px;height:38px;cursor:pointer;color:var(--fg-faint);font-size:1.15rem;line-height:1;display:grid;place-items:center;transition:background .15s,color .15s,border-color .15s,transform .1s}
 .star.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.star:active{transform:scale(.9)}
+/* 押したのが分かるように、ひと跳ねさせる */
+@keyframes starpop{0%{transform:scale(1)}35%{transform:scale(1.4)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+.star.pop{animation:starpop .34s ease-out}
 .film select{font-size:.8rem;padding:3px 5px}
 .hidden-count{font-size:.82rem;color:var(--fg-faint);text-align:center;padding:8px;width:100%}
 .datehead{font-size:.8rem;font-weight:700;color:var(--fg-dim);background:var(--surface-2);padding:5px 12px;border-bottom:1px solid var(--line)}
@@ -242,7 +265,7 @@ details.filterbox[open]>summary::before{content:"▾"}
 .soonrow:last-child{border-bottom:0}
 .soonrow img{width:40px;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--surface-3)}
 .soonrow .t{font-size:.9rem;font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere}
-.star.mini{width:36px;height:36px;font-size:1rem;flex:none}
+.star.mini{flex:none}
 .star{touch-action:manipulation}
 .notelist{margin:12px 0 0;padding-left:1.25em;display:flex;flex-direction:column;gap:7px;font-size:.9rem;line-height:1.6}
 /* お知らせは本文の上に浮かせる（差し込むと、その分だけ画面が動くので） */
@@ -290,9 +313,10 @@ details.addbox>summary::before{content:"＋ ";color:var(--accent)}
 <div class="topbar"><div class="topbar-in">
   <div class="brand">
     <h1>MyCinemaMenu</h1>
-    <div class="areapick" id="areapick"></div>
+    <button class="menubtn" id="menubtn" aria-label="メニュー" aria-expanded="false">☰</button>
   </div>
   <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="menupanel" id="menupanel"></div>
 </div></div>
 
 <main>
@@ -346,8 +370,8 @@ const st={
   tab:"home", filmMode:"now", planDate:null, filmQuery:"", showAll:false,
   paste:"", parsed:null, plans:null, planFor:null, msg:null,
   editLinks:null,
-  filters:{ths:[],date:"",bands:[],len:"",unseen:false},
-  filterOpen:false, addOpen:false,
+  filters:{ths:[],date:"",bands:[],len:"",unseen:false}, fdraft:null,
+  filterOpen:false, addOpen:false, menuOpen:false, editLog:null, filmSort:"soon",
   dir:null, dirBuilt:"", thQuery:"", target:"", justAdded:null, prefPick:"",
   places:null, placeQuery:"",
   schedBuilt:"", syncing:false, syncMsg:"",
@@ -818,21 +842,45 @@ function nowShowing(pass){
   for(const s of groupShowings()){
     if(pass&&!pass(s)) continue;
     let f=m.get(s.key);
-    if(!f){ f={key:s.key,title:s.title,runtime:s.runtime,rating:s.rating,opened:s.opened,theaters:new Set(),count:0}; m.set(s.key,f); }
+    if(!f){ f={key:s.key,title:s.title,runtime:s.runtime,rating:s.rating,opened:s.opened,theaters:new Set(),count:0,shows:[],next:null}; m.set(s.key,f); }
     f.runtime=Math.max(f.runtime,s.runtime);
     if(f.rating==null&&s.rating!=null) f.rating=s.rating;
     if(!f.opened&&s.opened) f.opened=s.opened;
     if(s.title.length<f.title.length) f.title=s.title;
     f.theaters.add(s.theaterId); f.count++;
+    f.shows.push(s);
   }
-  return [...m.values()].sort((a,b)=>(b.rating||0)-(a.rating||0)||a.title.localeCompare(b.title,"ja"));
+  /* 作品ごとに回を時間順にならべて、「次の回」を出しておく */
+  const today=todayISO(), nowm=minutesNow();
+  for(const f of m.values()){
+    f.shows.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.start-b.start);
+    f.next=f.shows.find(s=>s.date>today||(s.date===today&&s.start>=nowm))||null;
+  }
+  return sortFilms([...m.values()]);
+}
+/* 「2026年11月27日（金）」のような文字列を 2026-11-27 にする。月までしか
+   分からないときは、その月の終わりとして扱う（まだ先として残すため）。 */
+function catDateISO(v){
+  const t=String(v||"");
+  const m=t.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+  if(m) return m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]).padStart(2,"0");
+  const m2=t.match(/(\d{4})年(\d{1,2})月/);
+  if(m2) return m2[1]+"-"+String(m2[2]).padStart(2,"0")+"-31";
+  return "";
 }
 function upcoming(){
-  const showing=new Set(groupShowings().map(s=>s.key));
+  const showing=new Set(groupShowings().map(s=>s.key)), today=todayISO();
   return st.catalog.filter(f=>f[4]&&!showing.has(key(f[0])))
-    .map(f=>({key:key(f[0]),title:f[0],id:f[1],date:f[2],synopsis:f[3]}));
+    .map(f=>({key:key(f[0]),title:f[0],id:f[1],date:f[2],synopsis:f[3]}))
+    /* 公開日が過ぎたものは、もう「公開予定」ではない */
+    .filter(f=>{ const iso=catDateISO(f.date); return !iso||iso>=today; });
 }
 const allDates=()=>[...new Set(groupShowings().map(s=>s.date))].sort();
+/* 日付をえらぶところでは、過ぎた日は出さない（全部過ぎていたらそのまま出す） */
+function futureDates(){
+  const t=todayISO(), all=allDates(), f=all.filter(d=>d>=t);
+  return f.length?f:all;
+}
 
 /* ---------------------------------------------------------- scheduling */
 function dayWindow(){ const a=st.settings.dayStart; let b=st.settings.dayEnd; if(b<=a) b+=1440; return [a,b]; }
@@ -1041,6 +1089,19 @@ function copyText(t){
 /* ---------------------------------------------------------- パッチノート
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
+  {d:"2026-12-03", items:[
+    "作品の一覧に、その日の上映時刻を出すようにした",
+    "作品の並びを選べるようにした（次の回が近い順・評価が高い順・好みに合う順）",
+    "「好みに合う順」は、観た記録のよく行く館・よく観る長さ・よく行く時間帯から並べる",
+    "観た記録の観た日・映画館・上映時間を、あとから直せるようにした",
+    "絞り込みは、ボタンを押したときに一覧へ反映するようにした（押したのが分かるように）",
+    "プランのタブが前の日で開いてしまうのを直した",
+    "公開日が過ぎた作品が「もうすぐ公開」に残るのを直した",
+    "日付をえらぶところから、過ぎた日を外した",
+    "画像がない作品は、枠のなかに NO IMAGE と出すようにした",
+    "★の見た目をどの画面でも同じにして、押したときに跳ねるようにした",
+    "エリアの選択と、アンケート・設定・パッチノートを右上の☰にまとめた"
+  ]},
   {d:"2026-11-30", items:[
     "更新しても中身が消えてしまう不具合を直した（この端末に保存がないとき、クラウドの中身を捨てていた）",
     "はじめて使うときは、自分で映画館を選ぶようにした",
@@ -1093,17 +1154,27 @@ function viewNotes(){
 }
 
 /* -------------------------------------------------------------- render */
-const TABS=[{id:"home",label:"ホーム"},{id:"films",label:"作品"},{id:"plan",label:"プラン"},{id:"watched",label:"観た記録"},{id:"theaters",label:"映画館"},{id:"survey",label:"アンケート"},{id:"settings",label:"設定"},{id:"notes",label:"パッチノート"}];
+/* sub:true のタブは、上のタブ並びではなく右の☰メニューに入る */
+const TABS=[{id:"home",label:"ホーム"},{id:"films",label:"作品"},{id:"plan",label:"プラン"},{id:"watched",label:"観た記録"},{id:"theaters",label:"映画館"},
+  {id:"survey",label:"アンケート",sub:true},{id:"settings",label:"設定",sub:true},{id:"notes",label:"パッチノート",sub:true}];
 
 function renderChrome(){
   const counts={films:Object.keys(st.wish).length,theaters:groupTheaters().length};
-  document.getElementById("tabs").innerHTML=TABS.map(t=>
+  const area='<div class="areapick"><label for="grp">エリア</label><select id="grp">'+
+    st.groups.map(g=>'<option value="'+g.id+'"'+(g.id===st.activeGroup?" selected":"")+'>'+h(g.name)+
+      ' ('+st.theaters.filter(t=>t.groupId===g.id).length+'館)</option>').join("")+'</select></div>';
+  document.getElementById("tabs").innerHTML=TABS.filter(t=>!t.sub).map(t=>
     '<button class="tab" role="tab" aria-selected="'+(st.tab===t.id)+'" data-tab="'+t.id+'">'+
     h(t.label)+(counts[t.id]?'<span class="cnt">'+counts[t.id]+'</span>':'')+'</button>').join("");
-  document.getElementById("areapick").innerHTML=
-    '<label for="grp">エリア</label><select id="grp">'+
-    st.groups.map(g=>'<option value="'+g.id+'"'+(g.id===st.activeGroup?" selected":"")+'>'+h(g.name)+
-      ' ('+st.theaters.filter(t=>t.groupId===g.id).length+'館)</option>').join("")+'</select>';
+  const mb=document.getElementById("menubtn");
+  if(mb) mb.setAttribute("aria-expanded",st.menuOpen?"true":"false");
+  const mp=document.getElementById("menupanel");
+  if(mp){
+    mp.className="menupanel"+(st.menuOpen?" open":"");
+    mp.innerHTML=st.menuOpen?(area+'<div class="mtabs">'+TABS.filter(t=>t.sub).map(t=>
+      '<button class="mtab" data-tab="'+t.id+'" aria-selected="'+(st.tab===t.id)+'">'+h(t.label)+
+      '</button>').join("")+'</div>'):"";
+  }
 }
 
 /* --- home --- */
@@ -1212,7 +1283,7 @@ function viewHome(){
             '<div class="hs-s">'+h(t?t.name:"")+'</div></div>'+
             '<div class="hs-w num">'+hm(s.start)+'<small>'+hm(s.end)+'まで</small></div>'+
             '<button class="star mini'+(st.wish[s.key]?' on':'')+'" data-act="togglewish" data-key="'+h(s.key)+
-            '" data-title="'+h(s.title)+'" aria-label="気になる">★</button></div>';
+            '" data-title="'+h(s.title)+'" aria-label="気になる">'+(st.wish[s.key]?"★":"☆")+'</button></div>';
         }).join("")+'</div>'+
         '<div class="row"><button class="btn primary" data-act="openplan" data-d="'+target+'">このプランを開く</button>'+
         '<span class="note num">館移動 '+p.moves+'回 ・ 待ち '+p.wait+'分</span></div>');
@@ -1261,7 +1332,7 @@ function viewHome(){
         '<span class="t">'+h(f.title)+'</span>'+
         '<span class="badge soon">'+h(f.date||"公開日未定")+'</span>'+
         '<button class="star mini'+(st.wish[f.key]?' on':'')+'" data-act="togglewish" data-key="'+h(f.key)+
-        '" data-title="'+h(f.title)+'" aria-label="気になる">★</button></div>');
+        '" data-title="'+h(f.title)+'" aria-label="気になる">'+(st.wish[f.key]?"★":"☆")+'</button></div>');
     }
     o.push('</div>');
   }
@@ -1399,13 +1470,22 @@ function viewWatched(){
       o.push('<div class="datehead">'+h(m?m.slice(0,4)+"年"+(+m.slice(5,7))+"月":"日付なし")+'</div>');
     }
     const c=catOf(w.key||key(w.title||""));
+    const editing=st.editLog===w.id;
     o.push('<div class="logrow">'+
       (c?'<img src="img/'+c.id+'.jpg" alt="" loading="lazy" class="poster">':'<span class="poster"></span>')+
       '<div><div class="t">'+h(w.title)+'</div>'+
-      '<div class="s">'+(w.date?h(dateLabel(w.date)):"日付なし")+(w.theater?' ・ '+h(w.theater):'')+
-        (w.runtime?' ・ <span class="num">'+w.runtime+'分</span>':'')+'</div>'+
+      (editing
+        /* 観た日・映画館・上映時間は、あとから直せる */
+        ?'<div class="logedit">'+
+           '<label class="fld">観た日<input type="date" data-act="wset" data-f="date" data-id="'+w.id+'" value="'+h(w.date||"")+'"></label>'+
+           '<label class="fld">映画館<input type="text" list="w-ths" data-act="wset" data-f="theater" data-id="'+w.id+'" value="'+h(w.theater||"")+'" placeholder="映画館"></label>'+
+           '<label class="fld">上映時間（分）<input type="number" class="num" min="0" max="500" step="1" data-act="wset" data-f="runtime" data-id="'+w.id+'" value="'+(w.runtime||"")+'" placeholder="120"></label>'+
+         '</div>'
+        :'<div class="s">'+(w.date?h(dateLabel(w.date)):"日付なし")+(w.theater?' ・ '+h(w.theater):'')+
+          (w.runtime?' ・ <span class="num">'+w.runtime+'分</span>':'')+'</div>')+
       '<input class="memo" type="text" data-act="wnote" data-id="'+w.id+'" value="'+h(w.note||"")+'" placeholder="ひとことメモ"></div>'+
       '<div class="logact">'+starsHTML(w)+
+      '<button class="btn ghost sm" data-act="'+(editing?"wdone":"wedit")+'" data-id="'+w.id+'">'+(editing?"閉じる":"編集")+'</button>'+
       '<button class="btn ghost sm" data-act="wdel" data-id="'+w.id+'">削除</button></div></div>');
   }
   o.push('</div>');
@@ -1416,6 +1496,59 @@ function viewWatched(){
 const BANDS=[["am","朝","〜12時"],["pm","昼","12〜17時"],["eve","夕","17〜20時"],["night","夜","20時〜"]];
 const LENS=[["s","〜100分"],["m","100〜140分"],["l","140分〜"]];
 const bandOf=m=>m<720?"am":m<1020?"pm":m<1200?"eve":"night";
+const SORTS=[["soon","次の回が近い順"],["rate","評価が高い順"],["fit","好みに合う順"]];
+/* 観た記録から、その人の傾向をだす（よく行く館・よく観る長さ・よく行く時間帯） */
+function tasteProfile(){
+  const th={},bands={}; let n=0,lensum=0,lenn=0;
+  for(const w of st.watched){
+    n++;
+    if(w.theater) th[w.theater]=(th[w.theater]||0)+1;
+    if(+w.runtime>0){ lensum+=+w.runtime; lenn++; }
+    if(w.start!=null&&w.start!=="") bands[bandOf(+w.start)]=(bands[bandOf(+w.start)]||0)+1;
+  }
+  return {n:n,th:th,bands:bands,avgLen:lenn?lensum/lenn:0,hasBand:Object.keys(bands).length>0};
+}
+function fitScore(f,p){
+  if(!p.n) return 0;
+  let s=0;
+  if(f.theaters){ let best=0; for(const id of f.theaters){ const t=theaterById(id); if(t&&p.th[t.name]) best=Math.max(best,p.th[t.name]); } s+=best/p.n*45; }
+  if(p.avgLen&&f.runtime) s+=Math.max(0,22-Math.abs(f.runtime-p.avgLen)/4);
+  if(p.hasBand&&f.next) s+=(p.bands[bandOf(f.next.start)]||0)/p.n*28;
+  s+=(f.rating||0)*2;
+  return s;
+}
+const nextRank=f=>f.next?f.next.date+" "+String(f.next.start).padStart(4,"0"):"9999-99-99 9999";
+function sortFilms(list){
+  const byTitle=(a,b)=>a.title.localeCompare(b.title,"ja");
+  const byRate=(a,b)=>(b.rating||0)-(a.rating||0)||byTitle(a,b);
+  if(st.filmSort==="rate") return list.sort(byRate);
+  if(st.filmSort==="fit"){
+    const p=tasteProfile();
+    if(!p.n) return list.sort(byRate);
+    return list.sort((a,b)=>fitScore(b,p)-fitScore(a,p)||byTitle(a,b));
+  }
+  return list.sort((a,b)=>nextRank(a).localeCompare(nextRank(b))||byRate(a,b));
+}
+/* その作品の、きょう（日付を絞っていればその日）の上映時刻 */
+function timeLine(f){
+  if(!f.shows||!f.shows.length) return "";
+  const today=todayISO(), nowm=minutesNow(), d=st.filters.date||"";
+  let list,label;
+  if(d){ list=f.shows.filter(s=>s.date===d); label=dateLabel(d); }
+  else{
+    list=f.shows.filter(s=>s.date===today&&s.start>=nowm); label="今日";
+    if(!list.length){
+      const nd=[...new Set(f.shows.filter(s=>s.date>today).map(s=>s.date))].sort()[0];
+      if(nd){ list=f.shows.filter(s=>s.date===nd); label=dateLabel(nd); }
+    }
+  }
+  if(!list.length) return '<div class="times none">このあとの回はありません</div>';
+  const show=list.slice(0,8);
+  return '<div class="times"><span class="tk">'+h(label)+'</span>'+
+    show.map(s=>'<span class="tchip" style="border-left-color:'+theaterColor(s.theaterId)+'" title="'+
+      h((theaterById(s.theaterId)||{}).name||"")+'">'+hm(s.start)+'</span>').join("")+
+    (list.length>show.length?'<span class="note">ほか'+(list.length-show.length)+'回</span>':'')+'</div>';
+}
 function filtersOn(){
   const f=st.filters;
   return !!(f.ths.length||f.date||f.bands.length||f.len||f.unseen);
@@ -1434,8 +1567,8 @@ function lenPass(r){
   if(!r) return false;
   return f.len==="s"?r<100:f.len==="m"?(r>=100&&r<140):r>=140;
 }
-function filterSummary(){
-  const f=st.filters,b=[];
+function sumOf(f){
+  const b=[];
   if(f.ths.length) b.push(f.ths.map(id=>{const t=theaterById(id);return t?t.name:"";}).filter(Boolean).join("・"));
   if(f.date) b.push(dateLabel(f.date));
   if(f.bands.length) b.push(f.bands.map(x=>(BANDS.find(y=>y[0]===x)||[])[1]).join("・"));
@@ -1443,8 +1576,21 @@ function filterSummary(){
   if(f.unseen) b.push("未見のみ");
   return b.join(" / ");
 }
+function filterSummary(){ return sumOf(st.filters); }
+/* 絞り込みは「下書き」をいじって、ボタンを押したときに一覧へ反映する。
+   押すまで一覧が変わらないので、押したことがはっきり分かる。            */
+const fclone=f=>({ths:f.ths.slice(),date:f.date,bands:f.bands.slice(),len:f.len,unseen:f.unseen});
+const fkey=f=>JSON.stringify([f.ths.slice().sort(),f.date,f.bands.slice().sort(),f.len,!!f.unseen]);
+const fsame=(a,b)=>fkey(a)===fkey(b);
+function draft(){ if(!st.fdraft) st.fdraft=fclone(st.filters); return st.fdraft; }
+/* 下書きの条件なら何件になるかを、先に数えておく */
+function countWith(f){
+  const old=st.filters; st.filters=f;
+  let n=0; try{ n=currentList().length; } finally{ st.filters=old; }
+  return n;
+}
 function filterPanel(ths){
-  const f=st.filters, dates=allDates();
+  const f=draft(), dates=futureDates(), dirty=!fsame(f,st.filters);
   const chip=(act,val,label,on,extra)=>'<button class="chip'+(extra||"")+'" data-act="'+act+'" data-v="'+h(val)+
     '" aria-pressed="'+(on?"true":"false")+'">'+label+'</button>';
   const o=['<details class="filterbox panel"'+(st.filterOpen?" open":"")+'><summary>'+
@@ -1472,8 +1618,9 @@ function filterPanel(ths){
   o.push('<div class="frow"><div class="flabel">そのほか</div><div class="datechips">'+
     chip("funseen","","まだ観ていない作品だけ",f.unseen)+'</div></div>');
   o.push('<div class="frow fapply"><button class="btn primary big" data-act="fapply">'+
-    'この条件で絞り込む<span class="num">（'+currentList().length+'件）</span></button>'+
-    (filtersOn()?'<button class="btn ghost" data-act="fclear">外す</button>':'')+'</div>');
+    (dirty?'この条件で絞り込む':'絞り込みを閉じる')+'<span class="num">（'+countWith(f)+'件）</span></button>'+
+    ((filtersOn()||dirty)?'<button class="btn ghost" data-act="fclear">外す</button>':'')+'</div>');
+  if(dirty) o.push('<div class="frow"><span class="note">まだ一覧には反映していません。上のボタンを押すと切り替わります。</span></div>');
   o.push('</div></details>');
   return o.join("");
 }
@@ -1510,9 +1657,7 @@ function currentList(){
   if(st.filmMode==="soon") return upcoming().filter(keep);
 
   const nowList=nowShowing(showingPass);
-  if(st.filmMode==="now")
-    return nowList.filter(x=>keep(x)&&lenPass(x.runtime))
-      .sort((a,b)=>(st.wish[b.key]?1:0)-(st.wish[a.key]?1:0));
+  if(st.filmMode==="now") return nowList.filter(x=>keep(x)&&lenPass(x.runtime));
 
   /* 気になる */
   const nowMap=new Map(nowList.map(x=>[x.key,x]));
@@ -1551,6 +1696,11 @@ function maybeOther(){
 function filmsBody(){
   const list=currentList(), o=[], extra=maybeOther();
   const narrowed=filtersOn()||!!st.filmQuery;
+  if(st.filmMode!=="soon") o.push('<div class="sortbar"><span class="sk">並び</span>'+
+    SORTS.map(x=>'<button class="chip" data-act="fsort" data-v="'+x[0]+'" aria-pressed="'+
+      (st.filmSort===x[0]?"true":"false")+'">'+x[1]+'</button>').join("")+
+    (st.filmSort==="fit"&&!st.watched.length
+      ?'<span class="note">観た記録がまだないので、評価の高い順で出しています</span>':'')+'</div>');
   o.push('<div class="hitnote">'+list.length+'件'+(narrowed?'<span class="note"> / 絞り込み中</span>':'')+'</div>');
 
   if(st.filmMode==="soon"){
@@ -1582,6 +1732,7 @@ function refreshFilms(){
   const wc=document.getElementById("wcount");
   if(wc) wc.textContent=Object.keys(st.wish).length;
   renderChrome();
+  paintToast();   /* 作品タブでも、入れた・外したのお知らせを出す */
 }
 
 function renderFilmList(list,mode){
@@ -1597,7 +1748,7 @@ function renderFilmList(list,mode){
     if(f.runtime) meta.push('<span class="num">'+f.runtime+'分</span>');
     if(f.rating!=null) meta.push('<span class="num">★'+f.rating.toFixed(1)+'</span>');
     if(f.opened) meta.push('<span>'+h(f.opened)+'</span>');
-    if(f.count) meta.push('<span class="num">'+f.count+'回</span>');
+    if(f.count) meta.push('<span class="num">週'+f.count+'回</span>');
     if(mode==="soon") meta.push('<span class="badge soon">公開前</span>');
     if(seenKeys.has(f.key)) meta.push('<span class="badge" style="border-color:var(--good);color:var(--good)">観た</span>');
     if(f.theaters) for(const id of f.theaters){ const t=theaterById(id); if(!t) continue;
@@ -1609,6 +1760,7 @@ function renderFilmList(list,mode){
       posterOf(c)+
       '<div><div class="film-t">'+h(f.title)+'</div>'+
         '<div class="film-m">'+meta.join("")+'</div>'+
+        (mode!=="soon"?timeLine(f):'')+
         (f.synopsis?'<div class="film-s">'+h(f.synopsis)+'…</div>':'')+
         (c?'<div class="film-m" style="margin-top:5px">'+eigaLink(c)+'</div>':'')+
       '</div>'+
@@ -1635,7 +1787,7 @@ function makePlans(d){
 }
 function viewPlan(){
   const o=[];
-  const dates=allDates();
+  const dates=futureDates();
   if(!dates.length) return '<div class="empty">このエリアにはまだ上映データがありません。「映画館」タブで登録してください。</div>';
   if(!st.planDate||!dates.includes(st.planDate)) st.planDate=dates[0];
 
@@ -1710,7 +1862,8 @@ function planCard(p,i,win){
         '<span class="badge">'+h(pr.label)+'</span>'+
         (c?eigaLink(c):'')+
         '<button class="btn sm" data-act="watch" data-key="'+h(s.key)+'" data-title="'+h(s.title)+
-          '" data-date="'+s.date+'" data-th="'+h(t?t.name:"")+'" data-rt="'+s.runtime+'">観た</button>'+
+          '" data-date="'+s.date+'" data-th="'+h(t?t.name:"")+'" data-rt="'+s.runtime+
+          '" data-start="'+s.start+'">観た</button>'+
       '</div></div></div>');
   });
   const watch=items.reduce((a,s)=>a+(s.end-s.start),0);
@@ -1982,8 +2135,33 @@ function paintToast(){
   if(st.msg) toastTimer=setTimeout(function(){ st.msg=null; st.undoWish=null; paintToast(); },7000);
 }
 
+/* 押した★をひと跳ねさせる（描き直しのあとの要素に付け直す） */
+function popStar(k){
+  const sel='.star[data-key="'+String(k).replace(/"/g,'\\"')+'"]';
+  let el=null;
+  try{ el=document.querySelector(sel); }catch(e){ el=null; }
+  if(!el) return;
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
+  setTimeout(function(){ el.classList.remove("pop"); },400);
+}
+/* 画像がなかったポスターは、NO IMAGE の枠に置きかえる */
+document.addEventListener("error",function(ev){
+  const t=ev.target;
+  if(!t||t.tagName!=="IMG"||!t.classList||!t.classList.contains("poster")) return;
+  const s=document.createElement("span");
+  s.className=t.className;
+  if(t.parentNode) t.parentNode.replaceChild(s,t);
+},true);
+
 /* -------------------------------------------------------------- events */
 document.addEventListener("click",function(ev){
+  const mb=ev.target.closest("#menubtn");
+  if(mb){ st.menuOpen=!st.menuOpen; renderChrome(); return; }
+  const mt=ev.target.closest("button.mtab[data-tab]");
+  if(mt){ st.tab=mt.dataset.tab; st.menuOpen=false; st.msg=null; toTop=true; render(); return; }
+  if(st.menuOpen&&!ev.target.closest("#menupanel")){ st.menuOpen=false; renderChrome(); }
   const tb=ev.target.closest("button.tab[data-tab]");
   if(tb){ st.tab=tb.dataset.tab; st.msg=null; st.showAll=false; toTop=true; render(); return; }
   const el=ev.target.closest("[data-act]");
@@ -2006,20 +2184,23 @@ document.addEventListener("click",function(ev){
   if(act==="fmode"){ st.filmMode=el.dataset.m; st.showAll=false; st.filmQuery=""; render(); return; }
   if(act==="more"){ st.showAll=true; refreshFilms(); return; }
   if(act==="qclear"){ st.filmQuery=""; st.showAll=false; render(); return; }
+  if(act==="fsort"){ st.filmSort=el.dataset.v||"soon"; st.showAll=false; refreshFilms(); return; }
   if(act==="fth"||act==="fband"){
-    const fld=act==="fth"?"ths":"bands", v=el.dataset.v||"", arr=st.filters[fld];
-    if(!v) st.filters[fld]=[];
+    const d=draft(), fld=act==="fth"?"ths":"bands", v=el.dataset.v||"", arr=d[fld];
+    if(!v) d[fld]=[];
     else{ const i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); }
-    st.showAll=false; st.filterOpen=true; render(); return;
+    st.filterOpen=true; render(); return;
   }
-  if(act==="fdate"){ st.filters.date=el.dataset.v||""; st.showAll=false; st.filterOpen=true; render(); return; }
-  if(act==="flen"){ st.filters.len=el.dataset.v||""; st.showAll=false; st.filterOpen=true; render(); return; }
-  if(act==="funseen"){ st.filters.unseen=!st.filters.unseen; st.showAll=false; st.filterOpen=true; render(); return; }
+  if(act==="fdate"){ draft().date=el.dataset.v||""; st.filterOpen=true; render(); return; }
+  if(act==="flen"){ draft().len=el.dataset.v||""; st.filterOpen=true; render(); return; }
+  if(act==="funseen"){ const d=draft(); d.unseen=!d.unseen; st.filterOpen=true; render(); return; }
   if(act==="fclear"){
     st.filters={ths:[],date:"",bands:[],len:"",unseen:false};
-    st.filmQuery=""; st.showAll=false; render(); return;
+    st.fdraft=null; st.filmQuery=""; st.showAll=false; render(); return;
   }
   if(act==="fapply"){
+    /* ここで初めて一覧に反映する */
+    st.filters=fclone(draft());
     st.filterOpen=false; st.showAll=false; render();
     const b=document.getElementById("flist");
     if(b&&b.scrollIntoView) b.scrollIntoView({block:"start",behavior:"smooth"});
@@ -2036,6 +2217,7 @@ document.addEventListener("click",function(ev){
     }
     st.plans=null; save();
     if(st.tab==="films") refreshFilms(); else render();
+    popStar(k);
     return;
   }
   if(act==="mklink"){ st.moveLink=moveLink(); render(); return; }
@@ -2070,9 +2252,12 @@ document.addEventListener("click",function(ev){
   if(act==="watch"){
     addWatched({key:el.dataset.key||"",title:el.dataset.title||"",
       date:el.dataset.date||todayISO(),theater:el.dataset.th||"",
-      runtime:+el.dataset.rt||0});
+      runtime:+el.dataset.rt||0,
+      start:el.dataset.start!=null&&el.dataset.start!==""?+el.dataset.start:null});
     render(); return;
   }
+  if(act==="wedit"){ st.editLog=el.dataset.id; render(); return; }
+  if(act==="wdone"){ st.editLog=null; render(); return; }
   if(act==="wadd"){
     const t=(document.getElementById("w-title").value||"").trim();
     if(!t){ st.msg="作品名を入れてください。"; render(); return; }
@@ -2191,6 +2376,15 @@ document.addEventListener("change",function(ev){
     if(g){ g.name=t.value.trim()||"エリア"; save(); renderChrome(); } return; }
   if(t.dataset.act==="wnote"){ const w=st.watched.find(x=>x.id===t.dataset.id);
     if(w){ w.note=t.value; save(); } return; }
+  if(t.dataset.act==="wset"){
+    const w=st.watched.find(x=>x.id===t.dataset.id);
+    if(w){
+      const f=t.dataset.f;
+      if(f==="runtime") w.runtime=Math.max(0,+t.value||0);
+      else w[f]=t.value.trim();
+      save(); render();
+    }
+    return; }
   if(t.dataset.pair){ const v=t.value.trim();
     if(v==="") delete st.transfer[t.dataset.pair]; else st.transfer[t.dataset.pair]=Math.max(0,+v||0);
     st.plans=null; save(); return; }
