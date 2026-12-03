@@ -84,6 +84,24 @@ a{color:var(--accent)}
 .menupanel .mabout{display:inline-block;margin-top:16px;padding:8px 14px;border-radius:8px;
   color:var(--fg-dim);font-size:.82rem;text-decoration:none}
 .menupanel .mabout:hover{color:var(--accent);background:var(--surface-2)}
+/* --- プランを人に送る・カレンダーに入れる --- */
+.pshare{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;
+  border-top:1px solid var(--line)}
+.pcal{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface-2)}
+.pcal .gcals{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pcal .gcals a{font-size:.8rem;padding:6px 11px;border:1px solid var(--line);border-radius:999px;
+  color:var(--fg);text-decoration:none;background:var(--surface)}
+.pcal .gcals a:hover{border-color:var(--accent);color:var(--accent)}
+/* 人から送られてきたプラン。自分のプランと間違えないよう枠で囲う */
+.shared{border:2px solid var(--accent);border-radius:14px;padding:14px;margin-bottom:16px;
+  background:var(--surface)}
+.shared .sh-row{display:flex;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.shared .sh-row:last-of-type{border-bottom:0}
+.shared .sh-t{font-variant-numeric:tabular-nums;color:var(--fg-dim);white-space:nowrap;
+  font-size:.86rem;min-width:6.4em}
+.shared .sh-b{font-weight:600}
+.shared .sh-th{font-size:.82rem;color:var(--fg-dim);font-weight:400}
 /* 幕のうしろは、すこし暗くする（どこを押しても閉じられる） */
 .menudim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;
   transition:opacity .25s;z-index:20}
@@ -475,6 +493,7 @@ const st={
   tab:"home", filmMode:"now", planDate:null, filmQuery:"", showAll:false,
   paste:"", parsed:null, plans:null, planFor:null, msg:null,
   editLinks:null,
+  shared:null, calOpen:null,
   filters:{ths:[],date:"",bands:[],len:"",unseen:false}, fdraft:null,
   filterOpen:false, addOpen:false, menuOpen:false, editLog:null, filmSort:"soon",
   dir:null, dirBuilt:"", thQuery:"", target:"", justAdded:null, prefPick:"",
@@ -1237,6 +1256,8 @@ function copyText(t){
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
   {d:"2026-12-03", items:[
+    "組んだプランを、リンク・画像・カレンダーで持ち出せるようにした。リンクで送ると、相手がアプリを使っていなくてもそのまま読める",
+    "カレンダーは .ics ファイルでまとめて入れるほか、Googleカレンダーに1本ずつ入れるリンクも出す",
     "☰のメニューの下に「このアプリについて」を置いた。ハシゴの説明と、対応している映画館の一覧が読める（Web版）",
     "★を押したら、押したところに「気になるに追加」が出るようにした（下のお知らせだけだと見落とすため）",
     "上のタブ（ホーム・作品・プラン・観た記録・映画館）を真ん中にそろえた",
@@ -2017,8 +2038,9 @@ function makePlans(d){
 }
 function viewPlan(){
   const o=[];
+  if(st.shared) o.push(sharedCard(st.shared));
   const dates=futureDates();
-  if(!dates.length) return '<div class="empty">このエリアにはまだ上映データがありません。「映画館」タブで登録してください。</div>';
+  if(!dates.length) return o.join("")+'<div class="empty">このエリアにはまだ上映データがありません。「映画館」タブで登録してください。</div>';
   if(!st.planDate||!dates.includes(st.planDate)) st.planDate=dates[0];
 
   o.push('<div class="card"><div class="eyebrow">組み方</div>'+
@@ -2055,6 +2077,264 @@ function viewPlan(){
       r.misses.map(m=>'<div><span class="t">'+h(m.title)+'</span> — '+h(m.why)+'</div>').join("")+'</div></div>');
   }
   return o.join("");
+}
+
+/* ------------------------------------------------- プランを持ち出す
+   リンク・画像・カレンダー。どれも端末の中だけで作って、どこにも送らない。
+   送る相手は映画館を登録していないかもしれないので、リンクの中には
+   作品名も時刻も館の名前も入れておき、それだけで読めるようにする。   */
+function planItems(p){
+  return p.items.map(function(s){
+    const t=theaterById(s.theaterId);
+    return {d:s.date,s:s.start,e:s.end,t:s.title,th:(t&&t.name)||"",f:s.format||""};
+  });
+}
+/* 画面の「案1」などから、送る形の中身を取り出す。"s" は送られてきたほう */
+function itemsFor(pi){
+  if(pi==="s") return st.shared;
+  const p=st.plans&&st.plans.plans&&st.plans.plans[Number(pi)];
+  return p?planItems(p):null;
+}
+/* リンクは短いほうが貼りやすいので、キーの名前と日付の繰り返しは落として
+   [開始,終了,題名,館,形式] の並びだけにする。読むときに元の形へ戻す。   */
+function planLink(items){
+  return SHARE_URL+"#p="+packMove({v:1,d:items[0].d,
+    i:items.map(function(x){ return [x.s,x.e,x.t,x.th,x.f]; })});
+}
+function readPlanText(v){
+  const m=/[#&]p=([A-Za-z0-9_\-]+)/.exec(String(v||""));
+  if(!m) return null;
+  try{
+    const o=unpackMove(m[1]);
+    if(!o||!o.d||!Array.isArray(o.i)||!o.i.length) return null;
+    return o.i.map(function(a){
+      return Array.isArray(a)
+        ? {d:o.d,s:a[0],e:a[1],t:a[2]||"",th:a[3]||"",f:a[4]||""}
+        : {d:a.d||o.d,s:a.s,e:a.e,t:a.t||"",th:a.th||"",f:a.f||""};
+    }).filter(function(x){ return typeof x.s==="number"&&typeof x.e==="number"; });
+  }catch(e){ return null; }
+}
+function planTitleText(items){ return dateLabel(items[0].d)+" 映画"+items.length+"本"; }
+function gapText(items,k){
+  const gap=items[k].s-items[k-1].e;
+  return gap>0?gap+"分あく":"つづけて";
+}
+function planTextLines(items){
+  const o=[];
+  items.forEach(function(x,k){
+    if(k>0) o.push("　↓ "+gapText(items,k));
+    o.push(hmLong(x.s)+"–"+hmLong(x.e)+"  "+x.t+(x.th?"（"+x.th+"）":""));
+  });
+  return o;
+}
+
+/* 送る。スマホなら共有シートが開くので、LINEでもメールでもそこから選べる */
+function copyPlanText(t){
+  copyText(t)
+    .then(function(){ st.msg="コピーしました。そのまま貼って送れます。"; paintToast(); })
+    .catch(function(){ st.msg="コピーできませんでした。"; paintToast(); });
+}
+/* 共有シートを「やめた」のと、そもそも開けなかったのは別。
+   開けなかったときだけ、コピーや保存に落とす。                */
+function gaveUp(e){ return !!e&&(e.name==="AbortError"||e.name==="NotAllowedError"); }
+function sharePlanLink(items){
+  const url=planLink(items);
+  const text=planTitleText(items)+"\n"+planTextLines(items).join("\n");
+  if(navigator.share){
+    navigator.share({title:"MyCinemaMenu｜"+planTitleText(items),text:text,url:url})
+      .catch(function(e){ if(!gaveUp(e)) copyPlanText(text+"\n"+url); });
+    return;
+  }
+  copyPlanText(text+"\n"+url);
+}
+
+/* --- 画像 ---------------------------------------------------------
+   共有シートは「押した直後」でないと開かない決まりなので、
+   画像づくりは最後まで待たせない作り（toBlobでなくtoDataURL）にしてある。 */
+function fitText(x,s,w){
+  if(x.measureText(s).width<=w) return s;
+  let t=String(s);
+  while(t.length>1&&x.measureText(t+"…").width>w) t=t.slice(0,-1);
+  return t+"…";
+}
+function planCanvas(items){
+  const W=1080, PAD=64, LH=120, GH=66;
+  const rows=[];
+  items.forEach(function(x,k){
+    if(k>0) rows.push({gap:true,text:gapText(items,k)});
+    rows.push({gap:false,time:hmLong(x.s)+" – "+hmLong(x.e),title:x.t,
+      th:x.th+(x.f?"　"+x.f:"")});
+  });
+  const H=PAD*2+200+rows.reduce(function(a,r){ return a+(r.gap?GH:LH); },0);
+  const c=document.createElement("canvas");
+  c.width=W; c.height=H;
+  const x=c.getContext("2d");
+  x.fillStyle="#f7efe3"; x.fillRect(0,0,W,H);
+  x.fillStyle="#9e1b36"; x.fillRect(0,0,18,H);
+  const F=function(w,px){ return w+" "+px+'px "Zen Kaku Gothic New", system-ui, sans-serif'; };
+  x.textBaseline="alphabetic";
+  x.fillStyle="#9e1b36"; x.font=F(700,36);
+  x.fillText("MyCinemaMenu", PAD, PAD+36);
+  x.fillStyle="#14161c"; x.font=F(700,62);
+  x.fillText(planTitleText(items), PAD, PAD+122);
+  let y=PAD+196;
+  rows.forEach(function(r){
+    if(r.gap){
+      x.strokeStyle="#c9bda8"; x.lineWidth=3;
+      x.beginPath(); x.moveTo(PAD+8,y-18); x.lineTo(PAD+8,y+20); x.stroke();
+      x.fillStyle="#6b6257"; x.font=F(400,30);
+      x.fillText(r.text, PAD+34, y+12);
+      y+=GH; return;
+    }
+    x.fillStyle="#9e1b36"; x.font=F(700,34);
+    x.fillText(r.time, PAD, y);
+    x.fillStyle="#14161c"; x.font=F(700,46);
+    x.fillText(fitText(x,r.title,W-PAD*2), PAD, y+56);
+    x.fillStyle="#6b6257"; x.font=F(400,28);
+    x.fillText(fitText(x,r.th,W-PAD*2), PAD, y+96);
+    y+=LH;
+  });
+  x.fillStyle="#8c8275"; x.font=F(400,26);
+  x.fillText(WEB_URL.replace(/^https?:\/\//,"").replace(/\/$/,""), PAD, H-PAD+16);
+  return c;
+}
+function canvasFile(c,name){
+  const bin=atob(c.toDataURL("image/png").split(",")[1]);
+  const a=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i);
+  return new File([a],name,{type:"image/png"});
+}
+/* Artifact版では、ふつうの保存リンク（a[download]）が働かない決まりに
+   なっている。そちらはクロードの保存のしくみを通す。通せる拡張子は
+   決まっていて、png は入るが ics は入らない。                      */
+function saveFile(f,okMsg){
+  const done=function(){ st.msg=okMsg||"保存しました。"; paintToast(); };
+  if(!isWebVersion()&&window.claude&&window.claude.use){
+    window.claude.use("downloads").then(function(d){
+      return d?d.save({filename:f.name,data:f}):Promise.reject();
+    }).then(done,function(){ st.msg="保存できませんでした。"; paintToast(); });
+    return;
+  }
+  const u=URL.createObjectURL(f);
+  const a=document.createElement("a");
+  a.href=u; a.download=f.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); },4000);
+  done();
+}
+function sharePlanImage(items){
+  let f;
+  try{ f=canvasFile(planCanvas(items),"mycinemamenu-"+items[0].d+".png"); }
+  catch(e){ st.msg="画像を作れませんでした。"; paintToast(); return; }
+  if(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:planTitleText(items)})
+      .catch(function(e){ if(!gaveUp(e)) saveFile(f,"画像を保存しました。"); });
+    return;
+  }
+  saveFile(f,"画像を保存しました。");
+}
+
+/* --- カレンダー ---------------------------------------------------
+   時刻は「その場の時刻」として書く（UTCに直さない）。日本で見る前提なので
+   このほうがずれない。深夜回で1440分を超えたら、翌日にまわる。        */
+function calStamp(d,min){
+  const p=d.split("-").map(Number);
+  const t=new Date(p[0],p[1]-1,p[2],0,0,0);
+  t.setMinutes(min);
+  const z=function(n){ return String(n).padStart(2,"0"); };
+  return t.getFullYear()+z(t.getMonth()+1)+z(t.getDate())+"T"+z(t.getHours())+z(t.getMinutes())+"00";
+}
+function icsEsc(v){ return String(v||"").replace(/([\\;,])/g,"\\$1").replace(/\n/g,"\\n"); }
+/* 1行75バイトまでという決まりがあるので、はみ出たら空白で折り返す */
+function icsFold(line){
+  const enc=new TextEncoder();
+  if(enc.encode(line).length<=73) return line;
+  const out=[]; let cur="", len=0;
+  for(const ch of line){
+    const n=enc.encode(ch).length;
+    if(len+n>73){ out.push(cur); cur=" "; len=1; }
+    cur+=ch; len+=n;
+  }
+  out.push(cur);
+  return out.join("\r\n");
+}
+function planICS(items){
+  const now=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const o=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MyCinemaMenu//JP","CALSCALE:GREGORIAN"];
+  items.forEach(function(x,k){
+    o.push("BEGIN:VEVENT",
+      "UID:mcm-"+x.d.replace(/-/g,"")+"-"+x.s+"-"+k+"@mycinemamenu",
+      "DTSTAMP:"+now,
+      "DTSTART:"+calStamp(x.d,x.s),
+      "DTEND:"+calStamp(x.d,x.e),
+      "SUMMARY:"+icsEsc(x.t+(x.f?"（"+x.f+"）":"")),
+      "LOCATION:"+icsEsc(x.th),
+      "DESCRIPTION:"+icsEsc("MyCinemaMenu で組んだ予定。行く前に映画館の公式サイトでも時刻を確かめてください。"),
+      "END:VEVENT");
+  });
+  o.push("END:VCALENDAR");
+  return o.map(icsFold).join("\r\n")+"\r\n";
+}
+function savePlanICS(items){
+  const f=new File([planICS(items)],"mycinemamenu-"+items[0].d+".ics",{type:"text/calendar"});
+  if(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f]})
+      .catch(function(e){ if(!gaveUp(e)) saveFile(f,"カレンダーのファイルを保存しました。"); });
+    return;
+  }
+  saveFile(f,"カレンダーのファイルを保存しました。");
+}
+function gcalUrl(x){
+  const q=new URLSearchParams({
+    action:"TEMPLATE",
+    text:x.t+(x.f?"（"+x.f+"）":""),
+    dates:calStamp(x.d,x.s)+"/"+calStamp(x.d,x.e),
+    location:x.th,
+    details:"MyCinemaMenu で組んだ予定",
+    ctz:"Asia/Tokyo"
+  });
+  return "https://calendar.google.com/calendar/render?"+q.toString();
+}
+function calPanel(items,pi){
+  return '<div class="pcal">'+
+    (isWebVersion()
+      ? '<button class="btn sm" data-act="pics" data-pi="'+pi+'">まとめて入れる（.icsファイル）</button>'+
+        '<p class="note" style="margin-top:8px">スマホはこのファイルを開くだけでカレンダーに入ります。'+
+        'パソコンのGoogleカレンダーは「設定 → インポート」で選んでください。</p>'
+      : '<p class="note">まとめて入れるファイル（.ics）は Web版でだけ出せます。'+
+        'ここでは下から1本ずつ入れてください。</p>')+
+    '<div class="eyebrow" style="margin-top:14px">Googleカレンダーに1本ずつ</div>'+
+    '<div class="gcals">'+items.map(function(x){
+      return '<a href="'+h(gcalUrl(x))+'" target="_blank" rel="noopener">'+h(x.t)+' ↗</a>';
+    }).join("")+'</div></div>';
+}
+function shareRow(pi,first){
+  return '<div class="pshare">'+
+    '<button class="btn sm" data-act="pshare" data-pi="'+pi+'">'+(first||"リンクで送る")+'</button>'+
+    '<button class="btn sm" data-act="pimg" data-pi="'+pi+'">画像で送る</button>'+
+    '<button class="btn sm" data-act="pcal" data-pi="'+pi+'" aria-expanded="'+
+      (st.calOpen===pi)+'">カレンダーに入れる</button>'+
+    '</div>';
+}
+/* 人から送られてきたプラン。中身はリンクに入っていたものだけで出す */
+function sharedCard(items){
+  const rows=[];
+  items.forEach(function(x,k){
+    if(k>0) rows.push('<div class="sh-row"><span class="sh-t">↓</span>'+
+      '<span class="sh-th">'+h(gapText(items,k))+'</span></div>');
+    rows.push('<div class="sh-row"><span class="sh-t">'+h(hmLong(x.s))+'–'+h(hmLong(x.e))+'</span>'+
+      '<span><span class="sh-b">'+h(x.t)+'</span>'+
+      (x.f?'<span class="sh-th">　'+h(x.f)+'</span>':'')+
+      (x.th?'<br><span class="sh-th">'+h(x.th)+'</span>':'')+'</span></div>');
+  });
+  return '<div class="shared">'+
+    '<div class="row" style="justify-content:space-between;align-items:center;gap:8px">'+
+      '<div class="eyebrow">送られてきたプラン ・ '+h(dateLabel(items[0].d))+'</div>'+
+      '<button class="btn sm ghost" data-act="shclose">閉じる</button></div>'+
+    rows.join("")+
+    shareRow("s","そのまま転送")+
+    (st.calOpen==="s"?calPanel(items,"s"):"")+
+    '</div>';
 }
 
 function planCard(p,i,win){
@@ -2103,7 +2383,10 @@ function planCard(p,i,win){
     '<div class="plan-stats">'+items.length+'本 ・ 館移動 '+p.moves+'回 ・ 待ち '+p.wait+'分 ・ 劇場にいる時間 '+Math.round(watch/60*10)/10+'h</div></div>'+
     '<div class="daybar">'+segs+'</div>'+
     '<div class="daytick"><span>'+hmLong(barS)+'</span><span>'+hmLong(barE)+'</span></div>'+
-    '<div class="tl">'+rows.join("")+'</div></div>';
+    '<div class="tl">'+rows.join("")+'</div>'+
+    shareRow(String(i))+
+    (st.calOpen===String(i)?calPanel(planItems(p),String(i)):"")+
+    '</div>';
 }
 
 /* --- theatres --- */
@@ -2539,6 +2822,11 @@ document.addEventListener("click",function(ev){
     if(el.dataset.m) st.filmMode=el.dataset.m;
     st.showAll=false; st.filmQuery=""; st.msg=null; toTop=true; render(); return;
   }
+  if(act==="pshare"){ const it=itemsFor(el.dataset.pi); if(it) sharePlanLink(it); return; }
+  if(act==="pimg"){ const it=itemsFor(el.dataset.pi); if(it) sharePlanImage(it); return; }
+  if(act==="pics"){ const it=itemsFor(el.dataset.pi); if(it) savePlanICS(it); return; }
+  if(act==="pcal"){ const v=el.dataset.pi; st.calOpen=(st.calOpen===v?null:v); render(); return; }
+  if(act==="shclose"){ st.shared=null; st.calOpen=null; render(); return; }
   if(act==="reroll"){ st.roll++; st.plans=null; render(); return; }
   if(act==="pmode"){ st.planMode=el.dataset.m; st.plans=null; render(); return; }
   if(act==="logyear"){ st.logYear=el.dataset.y||""; render(); return; }
@@ -2857,7 +3145,21 @@ st.fresh=!had;
 try{
   const mv=readMoveText(location.hash||"");
   if(mv){ st.move=mv; history.replaceState(null,"",location.pathname+location.search); }
+  const sp=readPlanText(location.hash||"");
+  if(sp){ st.shared=sp; st.tab="plan";
+    history.replaceState(null,"",location.pathname+location.search); }
 }catch(e){}
+/* もうアプリを開いている人に、同じアドレスのリンクが来たとき。
+   アドレスの # だけが変わると読み込み直しが起きないので、ここで拾う。 */
+window.addEventListener("hashchange",function(){
+  try{
+    const sp=readPlanText(location.hash||"");
+    if(!sp) return;
+    st.shared=sp; st.calOpen=null; st.tab="plan"; toTop=true;
+    history.replaceState(null,"",location.pathname+location.search);
+    render();
+  }catch(e){}
+});
 ensureGroups();
 if(had) st.syncing=true;        /* 開いた直後から「更新中」と出す */
 render();
