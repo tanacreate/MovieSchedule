@@ -2,6 +2,8 @@
 
 **→ https://tanacreate.github.io/MovieSchedule/**
 
+使い方と対応している映画館の一覧 → https://tanacreate.github.io/MovieSchedule/about.html
+
 見たい映画を手軽に見つけるためのアプリ。関西と首都圏（埼玉・千葉・東京・神奈川・滋賀・
 京都・大阪・兵庫・奈良）の映画館244館ぶんの上映スケジュールから、気になる作品と、
 今日ハシゴできる組み合わせを出す。
