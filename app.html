@@ -644,7 +644,19 @@ const FORM_URL="https://forms.gle/LeYb6JNbg9oM4Uaz5";
 
 const uid=()=>Math.random().toString(36).slice(2,9);
 const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const key=t=>String(t).normalize("NFKC").replace(/[\s　]/g,"").toLowerCase();
+/* 題名・館名のゆらぎを吸収する鍵。館ごとに表記が違っても同じ作品は1つにまとめる。
+   例:「ヴェリティ／真実」と「ヴェリティ　真実」、「『セブン』4K版」と「セブン」、
+      「【抱っこdeシネマ】君の話」と「君の話」、「灰色の魔女（ヘクセ）」と「灰色の魔女」。
+   劇場名・地名でも使うが、244館・467地名でぶつかりがないことを確かめてある。 */
+const K_HEAD=/^[【\[][^】\]]{1,16}[】\]]/;          /* 頭に付く興行の種類 */
+const K_PAREN=/[（(][^（()）]{1,12}[)）]$/;           /* 末尾の読みがな・補足 */
+const K_TAIL=/(4kデジタルリマスター版|デジタルリマスター版|4k版|リバイバル上映|リバイバル|完全版|特別版|劇場版アニメ|劇場アニメ|日本語吹替版|吹替版|字幕版|吹替|字幕)/g;
+const K_DROP=/[\s　【】\[\]『』「」（）()〈〉《》・\/:：。、，,\-‐‑–—―─~〜～!！?？#＃+＋&＆'"’”]/g;
+const key=function(t){
+  let s=String(t).normalize("NFKC").toLowerCase().trim();
+  s=s.replace(K_HEAD,"").trim().replace(K_PAREN,"").trim();
+  return s.replace(K_TAIL,"").replace(K_DROP,"");
+};
 
 /* ---------------------------------------------------------------- time */
 function hm(m){ const x=((m%1440)+1440)%1440; return Math.floor(x/60)+":"+String(x%60).padStart(2,"0"); }
@@ -1065,7 +1077,7 @@ function buildPlans(date,pool){
   const pick=new Set((pool?[]:(st.planPick||[])).filter(function(k){ return st.wish[k]; }));
   const want=k=>pool?pool.has(k):(pick.size?pick.has(k):!!st.wish[k]);
   /* 「この館だけ」「何本だけ」のしぼりこみ。どちらも空なら、これまでどおり */
-  const onlyTh=new Set(st.planThs||[]);
+  const onlyTh=new Set(planThIds());
   const nWant=st.planN|0;
   const cands=groupShowings()
     .filter(s=>s.date===date&&want(s.key)&&s.start>=winS&&s.end<=winE
@@ -1286,6 +1298,10 @@ function copyText(t){
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
   {d:"2026-12-03", items:[
+    "プランの「映画館でしぼる」も、気になると同じプルダウンにした。館が多いとボタンが何行にもなっていたため。その日に上映のある館が上に出る",
+    "ユナイテッド・シネマとシネプレックスの19館は、劇場の公式サイトから上映時刻を取るようにした。全部の回に本当の終了時刻が入るので「終了は推定」が出なくなり、取れる日数も8日に増えた",
+    "作品の★（評点）をやめた。並びの「評価が高い順」も外した。観た記録に自分で付ける5段階の評価はそのまま",
+    "館ごとに題名の書き方が違っても、同じ作品を1つにまとめるようにした（「ヴェリティ／真実」と「ヴェリティ　真実」など）",
     "プランで、気になるの中から作品をプルダウンで選べるようにした。選ばなければ、これまでどおり星を付けた全部で組む",
     "プランの「組み方」を、日程と同じカードにまとめた。設定が2枚に分かれていたのを1枚に",
     "作品の並び替えと、その下の一覧が近すぎたので離した",
@@ -2139,9 +2155,52 @@ function planPickHTML(date){
         '<p class="note" style="margin-top:8px">選んだ'+picked.length+'本だけで組みます。</p>'
       : '');
 }
-function planFilterHTML(){
+/* しぼりこみに選んだ館。エリアから消えた館が残っていても無視する。 */
+function planThIds(){
+  const ids=new Set(groupTheaters().map(function(t){ return t.id; }));
+  return (st.planThs||[]).filter(function(id){ return ids.has(id); });
+}
+/* 映画館のしぼりこみ。館が多いとチップが何行にもなるので、
+   気になると同じく「プルダウンで足して、チップで外す」形にする。 */
+function planThHTML(date){
   const ths=groupTheaters();
-  const on=new Set(st.planThs||[]);
+  if(ths.length<2) return "";
+  const on=planThIds();
+  const onDay=new Set(groupShowings().filter(function(s){ return s.date===date; })
+    .map(function(s){ return s.theaterId; }));
+  const rest=ths.filter(function(t){ return on.indexOf(t.id)<0; })
+    .sort(function(a,b){
+      const d=(onDay.has(b.id)?1:0)-(onDay.has(a.id)?1:0);
+      return d||String(a.name).localeCompare(String(b.name),"ja");
+    });
+  const nameOf=function(id){
+    const t=ths.filter(function(x){ return x.id===id; })[0];
+    return t?t.name:id;
+  };
+  return '<div class="eyebrow" style="margin-top:14px">映画館でしぼる</div>'+
+    '<div class="pickrow">'+
+      '<select id="planth" aria-label="映画館を選ぶ">'+
+        '<option value="">'+(on.length
+          ?'館を足す…（残り'+rest.length+'館）'
+          :'すべての映画館から（'+ths.length+'館）')+'</option>'+
+        rest.map(function(t){
+          return '<option value="'+h(t.id)+'"'+(onDay.has(t.id)?"":" disabled")+'>'+
+            h(t.name)+(onDay.has(t.id)?"":"（この日は上映なし）")+'</option>';
+        }).join("")+
+      '</select>'+
+      (on.length?'<button class="btn sm ghost" data-act="pthclear">すべてに戻す</button>':'')+
+    '</div>'+
+    (on.length
+      ? '<div class="row gchips" style="margin-top:8px">'+on.map(function(id){
+          return '<button class="chip" aria-pressed="true" data-act="pthdel" data-id="'+h(id)+
+            '" title="はずす">'+h(nameOf(id))+' ✕</button>';
+        }).join("")+'</div>'+
+        '<p class="note" style="margin-top:8px">'+
+          (on.length===1?'この1館だけで組みます。館の移動は入りません。'
+                        :'選んだ'+on.length+'館だけで組みます。')+'</p>'
+      : "");
+}
+function planFilterHTML(date){
   const n=st.planN|0;
   const nchip=function(v,label){
     return '<button class="chip" data-act="pn" data-n="'+v+'" aria-pressed="'+
@@ -2150,17 +2209,7 @@ function planFilterHTML(){
   return '<div class="eyebrow" style="margin-top:14px">本数</div>'+
     '<div class="row gchips" style="margin-top:8px">'+
       nchip(0,"おまかせ")+nchip(1,"1本")+nchip(2,"2本")+nchip(3,"3本")+'</div>'+
-    (ths.length>1
-      ? '<div class="eyebrow" style="margin-top:14px">映画館でしぼる</div>'+
-        '<div class="row gchips" style="margin-top:8px">'+
-          '<button class="chip" data-act="pth" data-id="" aria-pressed="'+(!on.size)+
-            '">すべて</button>'+
-          ths.map(function(t){
-            return '<button class="chip" data-act="pth" data-id="'+h(t.id)+'" aria-pressed="'+
-              on.has(t.id)+'">'+h(t.name)+'</button>';
-          }).join("")+'</div>'
-      : "")+
-    (on.size===1?'<p class="note" style="margin-top:8px">1館だけなので、館の移動は入りません。</p>':"");
+    planThHTML(date);
 }
 function viewPlan(){
   const o=[];
@@ -2198,7 +2247,7 @@ function viewPlan(){
       '<label class="fld">動ける終了<input type="time" id="s-dayEnd" value="'+toInput(st.settings.dayEnd)+'"></label>'+
       '<label class="fld">上映の間に最低（分）<input type="number" class="num" id="s-buffer" min="0" max="180" step="5" value="'+st.settings.buffer+'"></label>'+
     '</div>'+
-    planFilterHTML()+
+    planFilterHTML(st.planDate)+
     '</div>');
 
   /* 日付や時間を変えたら、その場で組み直す（ボタンを押さなくていい） */
@@ -2966,15 +3015,11 @@ document.addEventListener("click",function(ev){
   }
   if(act==="pickclear"){ st.planPick=[]; st.plans=null; render(); return; }
   if(act==="pn"){ st.planN=Number(el.dataset.n)||0; st.plans=null; render(); return; }
-  if(act==="pth"){
-    const id=el.dataset.id;
-    if(!id) st.planThs=[];
-    else{
-      const a=st.planThs||[];
-      st.planThs=a.indexOf(id)>=0?a.filter(function(x){ return x!==id; }):a.concat([id]);
-    }
+  if(act==="pthdel"){
+    st.planThs=(st.planThs||[]).filter(function(x){ return x!==el.dataset.id; });
     st.plans=null; render(); return;
   }
+  if(act==="pthclear"){ st.planThs=[]; st.plans=null; render(); return; }
   if(act==="pshare"){ const it=itemsFor(el.dataset.pi); if(it) sharePlanLink(it); return; }
   if(act==="pimg"){ const it=itemsFor(el.dataset.pi); if(it) sharePlanImage(it); return; }
   if(act==="pics"){ const it=itemsFor(el.dataset.pi); if(it) savePlanICS(it); return; }
@@ -3186,6 +3231,11 @@ document.addEventListener("change",function(ev){
   if(t.id==="planpick"){
     const k=t.value; t.value="";
     if(k&&(st.planPick||[]).indexOf(k)<0){ st.planPick=(st.planPick||[]).concat([k]); st.plans=null; }
+    render(); return;
+  }
+  if(t.id==="planth"){
+    const id=t.value; t.value="";
+    if(id&&(st.planThs||[]).indexOf(id)<0){ st.planThs=(st.planThs||[]).concat([id]); st.plans=null; }
     render(); return;
   }
   if(t.dataset.act==="prio"){ const k=t.dataset.key;

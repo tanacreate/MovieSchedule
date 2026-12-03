@@ -11,6 +11,10 @@
 映画.com は1日の最後の回にだけ終了時刻を出す。終了−開始で1枠の長さ（予告込み）
 が分かるので、同じ日の他の回にも同じ長さを当てる。長さが取れない日は
 上映時間+15分で見積もり、その回には est=1 を立てる。
+
+ユナイテッド・シネマの館だけは、劇場の公式サイトから取る（下の UC_* を見よ）。
+公式は全部の回に終了時刻を出すので、見積もり（est=1）が要らない。
+恵比寿ガーデンシネマだけはページの作りが違うので、映画.com のままにしてある。
 """
 import datetime
 import html
@@ -57,7 +61,7 @@ def dec(s):
     return RE_WS.sub(" ", html.unescape(RE_TAG.sub("", s))).strip()
 
 
-def fetch(url):
+def fetch(url, enc="utf-8"):
     last = None
     for attempt in range(RETRIES):
         try:
@@ -65,12 +69,148 @@ def fetch(url):
                 url, headers={"User-Agent": UA, "Accept-Language": "ja"}
             )
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                return r.read().decode("utf-8", "replace")
+                return r.read().decode(enc, "replace")
         except (urllib.error.URLError, OSError, TimeoutError) as e:
             last = e
             time.sleep(0.8 * (attempt + 1))
     print("  miss: %s (%s)" % (url, last), file=sys.stderr)
     return None
+
+
+# ---------------------------------------------------------------------------
+# ユナイテッド・シネマ（公式サイト）
+#
+# 1日ぶんのページ /<劇場>/daily.php?date=YYYY-MM-DD が、全部の回に開始と
+# 終了の両方を出している。カレンダーのリンクから「何日ぶん取れるか」が分かる
+# （いまは8日）。文字コードは Shift_JIS。
+# 公開日は週ページ print/weekly.php にしか出ないので、そちらも1回だけ読む。
+# ---------------------------------------------------------------------------
+UC_HOST = "https://www.unitedcinemas.jp/%s/"
+UC_SKIP = {"yebisu"}          # 恵比寿だけページの作りが別物
+
+RE_UC_SLUG = re.compile(r"unitedcinemas\.jp/([^/]+)/", re.I)
+RE_UC_DATES = re.compile(r"daily\.php\?date=(\d{4}-\d{2}-\d{2})")
+RE_UC_BLOCK = re.compile(
+    r'<li class="clearfix[^"]*"\s*>(.*?)'
+    r'(?=<li class="clearfix|</ul>\s*</div>\s*<div id="pageTop)', re.S)
+RE_UC_TITLE = re.compile(r'<span class="movieTitle">\s*<a[^>]*>(.*?)</a>', re.S)
+# 公式の「上映時間」は本編の尺ではなく予告込みの枠だった（57本を映画.comと
+# 比べたところ全部大きく、中央値 +13分。枠の長さとぴったり一致する）。
+# 尺としては使わず、他の館から来る数字に任せる。
+RE_UC_SHOW = re.compile(
+    r'<li class="startTime">\s*(\d{1,2}):(\d{2})\s*</li>\s*'
+    r'<li class="endTime">\s*[~～〜]?\s*(\d{1,2}):(\d{2})\s*</li>', re.S)
+RE_UC_WEEKROW = re.compile(r'<p class="movieName">(.*?)</p>(.*?)</th>', re.S)
+RE_UC_WEEKOPEN = re.compile(r"(\d{4})/(\d{1,2})/(\d{1,2})[^公]{0,8}公開")
+
+# 題名の末尾に付く上映形式。長いものから当てて、題名と形式に分ける。
+UC_FORMATS = [
+    "4DX SCREEN", "4DX2D", "4DX3D", "4DX", "IMAXレーザー/GT", "IMAXレーザー",
+    "IMAX3D", "IMAX2D", "IMAX", "ScreenX", "SCREENX", "ULTRA 4DX",
+    "Dolby Cinema", "ドルビーアトモス", "Dolby Atmos", "LIVE ZOUND", "ライブザウンド",
+    "BESTIA", "爆音", "応援上映", "絶叫上映", "3D", "2D",
+    "字幕版", "吹替版", "日本語字幕", "字幕", "吹替",
+]
+
+
+def uc_split_format(title):
+    """「ゴジラ-0.0 4DX2D」→ ("ゴジラ-0.0", "4DX2D")。後ろから形式の語を剥がす。"""
+    t = title.strip()
+    found = []
+    while True:
+        for w in UC_FORMATS:
+            for pat in ("（%s）" % w, "(%s)" % w, "【%s】" % w, "[%s]" % w, " %s" % w, w):
+                if t.endswith(pat) and len(t) > len(pat):
+                    t = t[:-len(pat)].strip("　 ・/|")
+                    found.insert(0, w)
+                    break
+            else:
+                continue
+            break
+        else:
+            return t.strip(), " ".join(found)
+
+
+def uc_day(page):
+    """1日ぶんのページ → [(題名, 形式, [(開始分, 終了分), ...])]"""
+    out = []
+    i = page.find('<ul id="dailyList">')
+    if i < 0:
+        return out
+    for m in RE_UC_BLOCK.finditer(page[i:]):
+        blk = m.group(1)
+        tm = RE_UC_TITLE.search(blk)
+        if not tm:
+            continue
+        title, fmt = uc_split_format(dec(tm.group(1)))
+        if not title:
+            continue
+        shows = []
+        for sm in RE_UC_SHOW.finditer(blk):
+            a = int(sm.group(1)) * 60 + int(sm.group(2))
+            b = int(sm.group(3)) * 60 + int(sm.group(4))
+            if b < a:
+                b += 1440                     # 日またぎ
+            if 0 < b - a <= 400:
+                shows.append((a, b))
+        if shows:
+            out.append((title, fmt, shows))
+    return out
+
+
+def uc_opened(slug):
+    """週ページから 題名 → "YYYY年M月D日公開" を作る。取れなければ空。"""
+    page = fetch(UC_HOST % slug + "print/weekly.php?print=1", "cp932")
+    if not page:
+        return {}
+    out = {}
+    for m in RE_UC_WEEKROW.finditer(page):
+        title, _ = uc_split_format(dec(m.group(1)))
+        o = RE_UC_WEEKOPEN.search(dec(m.group(2)))
+        if title and o:
+            out[title] = "%s年%d月%d日公開" % (o.group(1), int(o.group(2)), int(o.group(3)))
+    return out
+
+
+def parse_united(slug):
+    """劇場1つぶん。映画.com版の parse_theater と同じかたちを返す。"""
+    base = UC_HOST % slug + "daily.php"
+    first = fetch(base, "cp932")
+    if not first:
+        return None
+    days = sorted(set(RE_UC_DATES.findall(first)))
+    if not days:
+        return None
+    opened = uc_opened(slug)
+    time.sleep(PAUSE)
+
+    fmts = [""]
+    films = []                      # [題名, 0(尺は入れない), 0, 公開日]
+    index = {}                      # 題名 → films の添字
+    shows = []
+
+    for n, day in enumerate(days):
+        page = first if n == 0 else fetch(base + "?date=" + day, "cp932")
+        if n:
+            time.sleep(PAUSE)
+        if not page:
+            continue
+        ymd = int(day.replace("-", ""))
+        for title, fmt, times in uc_day(page):
+            if title not in index:
+                index[title] = len(films)
+                # 尺は 0。同じ作品が他の館にもあれば、アプリ側がそちらから埋める。
+                films.append([title, 0, 0, opened.get(title, "")])
+            fi = index[title]
+            if fmt not in fmts:
+                fmts.append(fmt)
+            fidx = fmts.index(fmt)
+            for a, b in times:
+                shows.append([fi, ymd, a, b, fidx, 0])     # 終了は実測なので est=0
+
+    if not shows:
+        return None
+    return {"fmt": fmts, "f": films, "s": shows}
 
 
 def parse_theater(page):
@@ -161,8 +301,10 @@ def main():
         m = RE_EIGA.search(str(e[5]) if len(e) > 5 else "")
         if not m:
             continue
+        uc = RE_UC_SLUG.search(str(e[4]) if len(e) > 4 else "")
+        slug = uc.group(1) if uc and uc.group(1) not in UC_SKIP else None
         by_pref.setdefault(m.group(1), []).append(
-            {"id": m.group(2), "url": e[5], "name": e[0], "addr": e[3]}
+            {"id": m.group(2), "url": e[5], "name": e[0], "addr": e[3], "uc": slug}
         )
 
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -178,11 +320,12 @@ def main():
         th_out = {}
         ok, total = 0, 0
         for t in by_pref[code]:
-            page = fetch(t["url"])
-            time.sleep(PAUSE)
-            if not page:
-                continue
-            parsed = parse_theater(page)
+            if t["uc"]:                       # ユナイテッド・シネマは公式から
+                parsed = parse_united(t["uc"])
+            else:
+                page = fetch(t["url"])
+                time.sleep(PAUSE)
+                parsed = parse_theater(page) if page else None
             if not parsed:
                 continue
             th_out[t["id"]] = {
