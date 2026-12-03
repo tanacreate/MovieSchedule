@@ -5,7 +5,7 @@
 
   {"v":1,"built":"YYYY-MM-DD","th":{
      "<劇場ID>":{"n":館名,"a":住所,"fmt":[上映形式,...],
-                 "f":[[題名,上映時間,評点,公開日],...],
+                 "f":[[題名,上映時間,0,公開日],...],   # 3つめは使っていない
                  "s":[[作品の番号,YYYYMMDD,開始分,終了分,形式の番号,推定か],...]}}}
 
 映画.com は1日の最後の回にだけ終了時刻を出す。終了−開始で1枠の長さ（予告込み）
@@ -33,7 +33,6 @@ RETRIES = 2
 
 RE_SECTION = re.compile(r'<section id="m\d+"(.*?)</section>', re.S)
 RE_TITLE = re.compile(r'data-title="([^"]*)"')
-RE_RATING = re.compile(r'<span class="rating-star[^"]*">([^<]*)</span>', re.S)
 RE_DATA = re.compile(r'<p class="data">(.*?)</p>', re.S)
 RE_RUNTIME = re.compile(r"(\d+)\s*分")
 RE_OPENED = re.compile(r"((?:\d{4}年)?\d{1,2}月\d{1,2}日)公開")
@@ -89,14 +88,6 @@ def parse_theater(page):
             continue
         title = html.unescape(tm.group(1))
 
-        rating = 0.0
-        rm = RE_RATING.search(body)
-        if rm:
-            try:
-                rating = float(dec(rm.group(1)))
-            except ValueError:
-                rating = 0.0
-
         runtime, opened = 0, ""
         dm = RE_DATA.search(body)
         if dm:
@@ -109,7 +100,9 @@ def parse_theater(page):
                 opened = oo.group(1) + "公開"
 
         fi = len(films)
-        films.append([title, runtime, rating, opened])
+        # 3つめは以前は映画.comの評点だった。映画.com独自のデータなので取らない。
+        # 並びを変えずに 0 を置いておく（アプリは読んでいない）。
+        films.append([title, runtime, 0, opened])
         any_show = False
 
         for sm in RE_SCHED.finditer(body):

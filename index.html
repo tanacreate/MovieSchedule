@@ -802,7 +802,7 @@ function schedOf(d,eid){
     const start=s[2];
     let end=s[3],est=!!s[5];
     if(!(end>start)||end-start>400){ end=start+(f[1]||110)+15; est=true; }   /* 念のため */
-    out.push({title:f[0],key:key(f[0]),rating:f[2]||null,opened:f[3]||"",runtime:f[1]||0,
+    out.push({title:f[0],key:key(f[0]),opened:f[3]||"",runtime:f[1]||0,
       date:ymd.slice(0,4)+"-"+ymd.slice(4,6)+"-"+ymd.slice(6,8),
       start:start,end:end,format:e.fmt[s[4]]||"",est:est});
   }
@@ -988,9 +988,8 @@ function nowShowing(pass){
   for(const s of groupShowings()){
     if(pass&&!pass(s)) continue;
     let f=m.get(s.key);
-    if(!f){ f={key:s.key,title:s.title,runtime:s.runtime,rating:s.rating,opened:s.opened,theaters:new Set(),count:0,shows:[],next:null}; m.set(s.key,f); }
+    if(!f){ f={key:s.key,title:s.title,runtime:s.runtime,opened:s.opened,theaters:new Set(),count:0,shows:[],next:null}; m.set(s.key,f); }
     f.runtime=Math.max(f.runtime,s.runtime);
-    if(f.rating==null&&s.rating!=null) f.rating=s.rating;
     if(!f.opened&&s.opened) f.opened=s.opened;
     if(s.title.length<f.title.length) f.title=s.title;
     f.theaters.add(s.theaterId); f.count++;
@@ -1776,7 +1775,7 @@ const BANDS=[["am","朝","〜12時"],["pm","昼","12〜17時"],["eve","夕","17�
 const LENS=[["s","〜100分"],["m","100〜140分"],["l","140分〜"]];
 const bandOf=m=>m<720?"am":m<1020?"pm":m<1200?"eve":"night";
 /* 短い名前・押したときの説明 */
-const SORTS=[["soon","次の回","次の回が近い順"],["rate","評価","評価が高い順"],["fit","好み","好みに合う順"]];
+const SORTS=[["soon","次の回","次の回が近い順"],["fit","好み","好みに合う順"]];
 /* 観た記録から、その人の傾向をだす（よく行く館・よく観る長さ・よく行く時間帯） */
 function tasteProfile(){
   const th={},bands={}; let n=0,lensum=0,lenn=0;
@@ -1794,20 +1793,18 @@ function fitScore(f,p){
   if(f.theaters){ let best=0; for(const id of f.theaters){ const t=theaterById(id); if(t&&p.th[t.name]) best=Math.max(best,p.th[t.name]); } s+=best/p.n*45; }
   if(p.avgLen&&f.runtime) s+=Math.max(0,22-Math.abs(f.runtime-p.avgLen)/4);
   if(p.hasBand&&f.next) s+=(p.bands[bandOf(f.next.start)]||0)/p.n*28;
-  s+=(f.rating||0)*2;
   return s;
 }
 const nextRank=f=>f.next?f.next.date+" "+String(f.next.start).padStart(4,"0"):"9999-99-99 9999";
 function sortFilms(list){
   const byTitle=(a,b)=>a.title.localeCompare(b.title,"ja");
-  const byRate=(a,b)=>(b.rating||0)-(a.rating||0)||byTitle(a,b);
-  if(st.filmSort==="rate") return list.sort(byRate);
+  const bySoon=(a,b)=>nextRank(a).localeCompare(nextRank(b))||byTitle(a,b);
   if(st.filmSort==="fit"){
     const p=tasteProfile();
-    if(!p.n) return list.sort(byRate);
+    if(!p.n) return list.sort(bySoon);
     return list.sort((a,b)=>fitScore(b,p)-fitScore(a,p)||byTitle(a,b));
   }
-  return list.sort((a,b)=>nextRank(a).localeCompare(nextRank(b))||byRate(a,b));
+  return list.sort(bySoon);
 }
 /* その作品の、きょう（日付を絞っていればその日）の上映時刻 */
 function timeLine(f){
@@ -1977,6 +1974,8 @@ function maybeOther(){
 }
 function filmsBody(){
   const list=currentList(), o=[], extra=maybeOther();
+  /* 「評価」順をやめたので、以前それを選んでいた人は「次の回」に戻す */
+  if(st.filmSort==="rate") st.filmSort="soon";
   const narrowed=filtersOn()||!!st.filmQuery;
   const hits=list.length+'件'+(narrowed?'<span class="note"> / 絞り込み中</span>':'');
   if(st.filmMode!=="soon") o.push('<div class="sortbar"><span class="sk">並び</span>'+
@@ -1984,7 +1983,7 @@ function filmsBody(){
       (st.filmSort===x[0]?"true":"false")+'">'+x[1]+'</button>').join("")+
     '<span class="hits">'+hits+'</span>'+
     (st.filmSort==="fit"&&!st.watched.length
-      ?'<span class="note">観た記録がまだないので、評価の高い順で出しています</span>':'')+'</div>');
+      ?'<span class="note">観た記録がまだないので、次の回が近い順で出しています</span>':'')+'</div>');
   else o.push('<div class="hitnote">'+hits+'</div>');
 
   if(st.filmMode==="soon"){
@@ -2030,7 +2029,6 @@ function renderFilmList(list,mode){
     if(mode==="soon"&&f.date!==lastDate){ lastDate=f.date; o.push('<div class="datehead">'+h(f.date||"公開日未定")+'</div>'); }
     const meta=[];
     if(f.runtime) meta.push('<span class="num">'+f.runtime+'分</span>');
-    if(f.rating!=null) meta.push('<span class="num">★'+f.rating.toFixed(1)+'</span>');
     if(f.opened) meta.push('<span>'+h(f.opened)+'</span>');
     if(f.count) meta.push('<span class="num">週'+f.count+'回</span>');
     if(mode==="soon") meta.push('<span class="badge soon">公開前</span>');
