@@ -31,7 +31,12 @@ const head = '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
   '<meta name="apple-mobile-web-app-title" content="MyCinemaMenu">' +
   '<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">' +
   '<meta name="theme-color" content="#0f1116" media="(prefers-color-scheme: dark)">' +
-  '<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}</style></head><body>\n';
+  '<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}</style>' +
+  // 来場者数（GoatCounter）。Cookieを置かず、個人を特定するものは残さない。
+  // localhost や file:// からは数えない作りなので、手元で試しても混ざらない。
+  '<script data-goatcounter="https://tanacreate.goatcounter.com/count"' +
+  ' async src="https://gc.zgo.at/count.js"></script>' +
+  '</head><body>\n';
 const body = fs.readFileSync(src, "utf8").replace(/^﻿/, "");
 fs.writeFileSync(path.join(__dirname, "index.html"), head + body + "\n</body></html>\n");
 console.log("index.html <- " + src);
