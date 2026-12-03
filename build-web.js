@@ -34,7 +34,7 @@ const head = '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
   '<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}</style>' +
   // 来場者数（GoatCounter）。Cookieを置かず、個人を特定するものは残さない。
   // localhost や file:// からは数えない作りなので、手元で試しても混ざらない。
-  '<script data-goatcounter="https://tanacreate.goatcounter.com/count"' +
+  '<script data-goatcounter="https://tanacreate0914.goatcounter.com/count"' +
   ' async src="https://gc.zgo.at/count.js"></script>' +
   '</head><body>\n';
 const body = fs.readFileSync(src, "utf8").replace(/^﻿/, "");
