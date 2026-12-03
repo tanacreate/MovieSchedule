@@ -37,6 +37,9 @@ const JSONLD = {
 // og: は LINE や X にリンクを貼ったときに出るカード。画像は丸ごとの URL でないと出ない。
 const head = '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+  // Google Search Console に「このサイトは自分のもの」と示す札。
+  // 秘密ではなく、見えていて構わないもの。外すと所有権の確認が切れる。
+  '<meta name="google-site-verification" content="7mnB3ZN9F2_rs5iEWtvmyKeZw8JSCZfYUqWs2RKqpQU">' +
   '<title>' + TITLE + '</title>' +
   '<meta name="description" content="' + DESC + '">' +
   '<meta property="og:type" content="website">' +
