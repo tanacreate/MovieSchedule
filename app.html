@@ -92,12 +92,13 @@ a{color:var(--accent)}
 .areapick select{padding:4px 8px;font-size:.88rem}
 /* タブの並びは真ん中。入りきらない画面では、切れないように左から並べる */
 /* 下線は1本だけ置いて、選んだタブの下まで横にすべらせる */
-.tabs{position:relative;display:flex;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.tabs{position:relative;display:flex;margin-top:8px;overflow-x:auto;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .tabs::-webkit-scrollbar{display:none}
 .tabrow{display:flex;gap:2px;flex:none;margin:0 auto}
 .tabink{position:absolute;bottom:0;left:0;height:2px;width:0;border-radius:2px;background:var(--accent);
   transform:translateX(0);pointer-events:none;
-  transition:transform .28s cubic-bezier(.22,.61,.36,1),width .28s cubic-bezier(.22,.61,.36,1)}
+  transition:transform .26s cubic-bezier(.22,.61,.36,1),width .26s cubic-bezier(.22,.61,.36,1)}
 .tabink.still{transition:none}
 .tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:10px 10px;color:var(--fg-dim);font-weight:500;font-size:.94rem;cursor:pointer;white-space:nowrap;border-radius:6px 6px 0 0;transition:color .2s}
 .tab[aria-selected="true"]{color:var(--fg)}
@@ -123,6 +124,8 @@ section{display:flex;flex-direction:column;gap:11px}
 .lead{color:var(--fg-dim);font-size:.9rem;max-width:62ch;margin:0}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px}
+.card.inapp{border-color:var(--warn)}
+.card.inapp .eyebrow{color:var(--warn)}
 .panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .spread{display:flex;gap:9px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
@@ -1107,7 +1110,48 @@ function unpackMove(code){
   for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i);
   return JSON.parse(new TextDecoder().decode(b));
 }
-function moveLink(){ return WEB_URL+"#move="+packMove(moveData()); }
+/* LINEは ?openExternalBrowser=1 が付いたリンクを、アプリの中ではなく
+   ふだんのブラウザで開く。人に渡すリンクには必ず付けておく。        */
+const SHARE_URL=WEB_URL+"?openExternalBrowser=1";
+function moveLink(){ return SHARE_URL+"#move="+packMove(moveData()); }
+
+/* ----------------------------------------------- アプリの中のブラウザ
+   LINEなどから開くと、そのアプリ専用のブラウザで表示される。保存場所が
+   ふだんのブラウザと別なので、登録した映画館も気になるリストもそこにしか
+   残らない。気づかないと毎回やり直しになるので、はじめに案内を出す。  */
+const INAPPS=[[/Line\//i,"LINE"],[/FBAN|FBAV|FB_IAB/i,"Facebook"],[/Instagram/i,"Instagram"],
+  [/Twitter/i,"X"],[/KAKAOTALK/i,"KakaoTalk"],[/MicroMessenger/i,"WeChat"],[/;\s*wv\)/i,"アプリ"]];
+function inAppName(){
+  if(!isWebVersion()) return "";
+  const u=navigator.userAgent||"";
+  for(const x of INAPPS) if(x[0].test(u)) return x[1];
+  return "";
+}
+function inAppHidden(){ try{ return localStorage.getItem("mcm-inapp-ok")==="1"; }catch(e){ return false; } }
+/* Chrome を名指しで開く。Androidは intent:、iOSはChromeのリンク */
+function openOutside(){
+  const u=navigator.userAgent||"";
+  const bare=WEB_URL.replace(/^https?:\/\//,"").replace(/\/+$/,"");
+  if(/Android/i.test(u)){
+    location.href="intent://"+bare+"/#Intent;scheme=https;package=com.android.chrome;"+
+      "S.browser_fallback_url="+encodeURIComponent(SHARE_URL)+";end";
+  }else{
+    location.href="googlechromes://"+bare+"/";
+  }
+}
+function inAppCard(){
+  const nm=inAppName();
+  if(!nm||inAppHidden()) return "";
+  return '<div class="card inapp"><div class="eyebrow">'+h(nm)+'の中で開いています</div>'+
+    '<p class="lead" style="margin-top:8px">このままだと、登録した映画館も気になるリストも'+
+    '<b>'+h(nm)+'の中だけ</b>に残ります。あとからChromeで開くと、また最初からになります。</p>'+
+    '<div class="row" style="margin-top:12px">'+
+      '<button class="btn primary" data-act="openchrome">Chromeで開く</button>'+
+      '<button class="btn" data-act="copysite">リンクをコピー</button>'+
+      '<button class="btn ghost" data-act="inappok">閉じる</button></div>'+
+    '<p class="note" style="margin-top:10px">開かないときは、右上の「…」から「ブラウザで開く」を選んでください。'+
+    '人に送るときは、ここでコピーしたリンクを貼ると、相手もChromeで開きます。</p></div>';
+}
 /* QRは必要になったときだけ読み込む（出さない人には取りに行かない） */
 let qrLoading=false;
 function showQR(){
@@ -1209,7 +1253,9 @@ const NOTES=[
     "日付とボタン、ハシゴのまとめ、並び替えと件数、映画館の名前と行き先を、それぞれ1行にした",
     "タブの下線が、切り替えたときに横へすべるようにした。横スライド中は指に合わせて途中まで動く",
     "作品の一覧は詰めすぎていたので、サムネ・題名・上映時刻・作品情報のあいだにゆとりを戻した",
-    "作品の行は、サムネと文字のあいだを広げ、上映時刻を1列に4つずつそろえて並べるようにした"
+    "作品の行は、サムネと文字のあいだを広げ、上映時刻を1列に4つずつそろえて並べるようにした",
+    "LINEなどのアプリの中で開いたときは、Chromeで開くように案内を出すようにした（保存先が別なので）",
+    "タブを押したときも、指でスライドしたときと同じように中身がすべって入れ替わるようにした"
   ]},
   {d:"2026-11-30", items:[
     "更新しても中身が消えてしまう不具合を直した（この端末に保存がないとき、クラウドの中身を捨てていた）",
@@ -1286,6 +1332,22 @@ function moveInk(slide){
   const first=!ink.dataset.set;
   ink.dataset.set="1";
   inkAt(on.offsetLeft,on.offsetWidth,slide!==false&&!first);
+  /* 入りきらない画面では、選んだタブが見えるところまで寄せる */
+  const bar=document.getElementById("tabsbar");
+  if(bar&&bar.scrollWidth>bar.clientWidth+2){
+    const l=on.offsetLeft-14, r=on.offsetLeft+on.offsetWidth+14;
+    try{
+      if(l<bar.scrollLeft) bar.scrollTo({left:Math.max(0,l),behavior:first?"auto":"smooth"});
+      else if(r>bar.scrollLeft+bar.clientWidth) bar.scrollTo({left:r-bar.clientWidth,behavior:first?"auto":"smooth"});
+    }catch(e){}
+  }
+}
+/* タブを押したときの移動。すべらせられるなら、横スライドと同じ動きにする */
+let slideTab=null;
+function goTab(id){
+  if(!id||id===st.tab) return;
+  if(slideTab&&slideTab(id)) return;
+  st.tab=id; st.msg=null; st.showAll=false; toTop=true; render();
 }
 /* 横スライドの途中。指の進みぐあいに合わせて、下線も途中まで動かす */
 function dragInk(toTab,p){
@@ -1373,7 +1435,7 @@ function setupCard(){
 function viewHome(){
   /* まだ1館もないときは、まずそこから（京都の4館を勝手に入れない） */
   if(!st.theaters.length) st.setupOpen=true;
-  if(st.setupOpen) return moveCard()+setupCard();
+  if(st.setupOpen) return inAppCard()+moveCard()+setupCard();
   const o=[];
   const g=st.groups.find(x=>x.id===st.activeGroup);
   const ths=groupTheaters();
@@ -1381,6 +1443,7 @@ function viewHome(){
   const wishKeys=Object.keys(st.wish);
   const d=new Date();
 
+  o.push(inAppCard());
   o.push(moveCard());
   /* 日付とボタンを1行に、数とデータの日付をその下の1行にまとめる */
   const ws=watchedStats(), sep='<span class="sep">・</span>';
@@ -2368,6 +2431,31 @@ document.addEventListener("error",function(ev){
     if(g){ g.style.display="none"; g.innerHTML=""; }
     lock=false; busy=false; dir=0; target=null; dx=0;
   }
+  /* タブを押したときも、指でスライドしたときと同じ動きで入れ替える */
+  slideTab=function(toTab){
+    const m=TABS.filter(x=>!x.sub);
+    const i=m.findIndex(x=>x.id===st.tab), j=m.findIndex(x=>x.id===toTab);
+    const w=wrap(), g=ghost();
+    if(busy||lock||i<0||j<0||i===j||!w||!g) return false;
+    const d=j>i?-1:1, width=w.clientWidth||1;
+    g.style.left=(d<0?"calc(100% + "+GAP+"px)":"calc(-100% - "+GAP+"px)");
+    g.innerHTML=viewHTML(toTab);
+    g.style.display="block";
+    w.style.transition="none";
+    w.style.transform="translate3d(0,0,0)";
+    void w.offsetWidth;
+    busy=true;
+    w.style.transition=EASE;
+    w.style.transform="translate3d("+(d<0?-(width+GAP):(width+GAP))+"px,0,0)";
+    const b=document.querySelector('#tabs .tab[data-tab="'+toTab+'"]');
+    if(b) inkAt(b.offsetLeft,b.offsetWidth,true);   /* 下線も中身と同時に動かす */
+    setTimeout(function(){
+      reset();
+      st.tab=toTab; st.menuOpen=false; st.msg=null; st.showAll=false; toTop=true;
+      render();
+    },265);
+    return true;
+  };
   document.addEventListener("touchstart",function(ev){
     if(busy||ev.touches.length!==1){ skip=true; return; }
     const el=ev.target&&ev.target.nodeType===1?ev.target:null;
@@ -2433,7 +2521,7 @@ document.addEventListener("click",function(ev){
   if(mt){ st.tab=mt.dataset.tab; st.menuOpen=false; st.msg=null; toTop=true; render(); return; }
   if(st.menuOpen&&!ev.target.closest("#menupanel")){ st.menuOpen=false; renderChrome(); }
   const tb=ev.target.closest("button.tab[data-tab]");
-  if(tb){ st.tab=tb.dataset.tab; st.msg=null; st.showAll=false; toTop=true; render(); return; }
+  if(tb){ goTab(tb.dataset.tab); return; }
   const el=ev.target.closest("[data-act]");
   if(!el||el.tagName==="SELECT"||el.tagName==="INPUT") return;
   const act=el.dataset.act;
@@ -2493,6 +2581,14 @@ document.addEventListener("click",function(ev){
     popStar(k);
     return;
   }
+  if(act==="openchrome"){ openOutside(); return; }
+  if(act==="copysite"){
+    copyText(SHARE_URL)
+      .then(function(){ st.msg="リンクをコピーしました。Chromeに貼って開いてください。"; paintToast(); })
+      .catch(function(){ st.msg="コピーできませんでした。アドレス欄の文字をコピーしてください。"; paintToast(); });
+    return;
+  }
+  if(act==="inappok"){ try{ localStorage.setItem("mcm-inapp-ok","1"); }catch(e){} render(); return; }
   if(act==="mklink"){ st.moveLink=moveLink(); render(); return; }
   if(act==="cplink"){
     copyText(st.moveLink||moveLink())
