@@ -80,6 +80,10 @@ a{color:var(--accent)}
   color:var(--fg);font-size:1rem;font-weight:600;cursor:pointer;width:100%;max-width:280px}
 .menupanel .mtab[aria-selected="true"]{color:var(--accent)}
 .menupanel .mtab:hover{background:var(--surface-2)}
+/* 説明ページへの行き先。Web版にしかないページなので、控えめに下に置く */
+.menupanel .mabout{display:inline-block;margin-top:16px;padding:8px 14px;border-radius:8px;
+  color:var(--fg-dim);font-size:.82rem;text-decoration:none}
+.menupanel .mabout:hover{color:var(--accent);background:var(--surface-2)}
 /* 幕のうしろは、すこし暗くする（どこを押しても閉じられる） */
 .menudim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;
   transition:opacity .25s;z-index:20}
@@ -1233,6 +1237,7 @@ function copyText(t){
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
   {d:"2026-12-03", items:[
+    "☰のメニューの下に「このアプリについて」を置いた。ハシゴの説明と、対応している映画館の一覧が読める（Web版）",
     "★を押したら、押したところに「気になるに追加」が出るようにした（下のお知らせだけだと見落とすため）",
     "上のタブ（ホーム・作品・プラン・観た記録・映画館）を真ん中にそろえた",
     "横にスライドしても、となりのタブに移れるようにした。となりの画面が指について来て、そのままつながって動く",
@@ -1375,7 +1380,9 @@ function renderChrome(){
   if(mp){
     mp.innerHTML=area+'<div class="mtabs">'+TABS.filter(t=>t.sub).map(t=>
       '<button class="mtab" data-tab="'+t.id+'" aria-selected="'+(st.tab===t.id)+'">'+h(t.label)+
-      '</button>').join("")+'</div>';
+      '</button>').join("")+'</div>'
+      /* 説明ページは Web版にしかないので、Artifact版では出さない */
+      +(isWebVersion()?'<a class="mabout" href="about.html">このアプリについて</a>':"");
     mp.className="menupanel"+(st.menuOpen?" open":"");
   }
   const mh=document.getElementById("menuhold");
