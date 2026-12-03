@@ -493,7 +493,7 @@ const st={
   tab:"home", filmMode:"now", planDate:null, filmQuery:"", showAll:false,
   paste:"", parsed:null, plans:null, planFor:null, msg:null,
   editLinks:null,
-  shared:null, calOpen:null,
+  shared:null, calOpen:null, planThs:[], planN:0,
   filters:{ths:[],date:"",bands:[],len:"",unseen:false}, fdraft:null,
   filterOpen:false, addOpen:false, menuOpen:false, editLog:null, filmSort:"soon",
   dir:null, dirBuilt:"", thQuery:"", target:"", justAdded:null, prefPick:"",
@@ -1042,8 +1042,12 @@ function randomPool(date,n,salt){
 function buildPlans(date,pool){
   const [winS,winE]=dayWindow();
   const want=k=>pool?pool.has(k):!!st.wish[k];
+  /* 「この館だけ」「何本だけ」のしぼりこみ。どちらも空なら、これまでどおり */
+  const onlyTh=new Set(st.planThs||[]);
+  const nWant=st.planN|0;
   const cands=groupShowings()
-    .filter(s=>s.date===date&&want(s.key)&&s.start>=winS&&s.end<=winE)
+    .filter(s=>s.date===date&&want(s.key)&&s.start>=winS&&s.end<=winE
+      &&(!onlyTh.size||onlyTh.has(s.theaterId)))
     .sort((a,b)=>a.start-b.start||a.end-b.end);
   const present=[...new Set(cands.map(s=>s.key))];
   const idx=new Map(present.map((k,i)=>[k,i]));
@@ -1062,6 +1066,9 @@ function buildPlans(date,pool){
   }
   function dfs(chosen,mask,freeTime,prevT,wait,moves){
     if(nodes++>MAX_NODES){ capped=true; return; }
+    /* 本数を決めているなら、そこまで並べたら1つの案として数える。
+       決めていないときは、これ以上入らなくなるまで伸ばす（下の record）。 */
+    if(nWant&&chosen.length>=nWant){ record(chosen,wait,moves); return; }
     const per=new Map(),opts=[];
     for(const s of cands){
       const mi=idx.get(s.key);
@@ -1071,7 +1078,8 @@ function buildPlans(date,pool){
       const c=per.get(s.key)||0; if(c>=4) continue;
       per.set(s.key,c+1); opts.push(s);
     }
-    if(!opts.length){ record(chosen,wait,moves); return; }
+    /* もう入らないところまで来た。本数を決めているなら、足りない案は数えない */
+    if(!opts.length){ if(!nWant||chosen.length===nWant) record(chosen,wait,moves); return; }
     for(const s of opts){
       const need=prevT==null?0:st.settings.buffer+transferMin(prevT,s.theaterId);
       const w=prevT==null?0:(s.start-(freeTime+need));
@@ -1256,6 +1264,7 @@ function copyText(t){
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
   {d:"2026-12-03", items:[
+    "プランを本数（1本・2本・3本）と映画館でしぼれるようにした。「今日は1本だけ、この館で」が出せる",
     "組んだプランを、リンク・画像・カレンダーで持ち出せるようにした。リンクで送ると、相手がアプリを使っていなくてもそのまま読める",
     "カレンダーは .ics ファイルでまとめて入れるほか、Googleカレンダーに1本ずつ入れるリンクも出す",
     "☰のメニューの下に「このアプリについて」を置いた。ハシゴの説明と、対応している映画館の一覧が読める（Web版）",
@@ -2036,6 +2045,31 @@ function renderFilmList(list,mode){
 function makePlans(d){
   return buildPlans(d,st.planMode==="random"?randomPool(d,8,st.roll):null);
 }
+/* 「1本だけ、この館で観たい」のためのしぼりこみ。
+   何も選ばなければ、これまでどおり入るだけ詰めた案が出る。     */
+function planFilterHTML(){
+  const ths=groupTheaters();
+  const on=new Set(st.planThs||[]);
+  const n=st.planN|0;
+  const nchip=function(v,label){
+    return '<button class="chip" data-act="pn" data-n="'+v+'" aria-pressed="'+
+      (n===v)+'">'+label+'</button>';
+  };
+  return '<div class="eyebrow" style="margin-top:14px">本数</div>'+
+    '<div class="row gchips" style="margin-top:8px">'+
+      nchip(0,"おまかせ")+nchip(1,"1本")+nchip(2,"2本")+nchip(3,"3本")+'</div>'+
+    (ths.length>1
+      ? '<div class="eyebrow" style="margin-top:14px">映画館でしぼる</div>'+
+        '<div class="row gchips" style="margin-top:8px">'+
+          '<button class="chip" data-act="pth" data-id="" aria-pressed="'+(!on.size)+
+            '">すべて</button>'+
+          ths.map(function(t){
+            return '<button class="chip" data-act="pth" data-id="'+h(t.id)+'" aria-pressed="'+
+              on.has(t.id)+'">'+h(t.name)+'</button>';
+          }).join("")+'</div>'
+      : "")+
+    (on.size===1?'<p class="note" style="margin-top:8px">1館だけなので、館の移動は入りません。</p>':"");
+}
 function viewPlan(){
   const o=[];
   if(st.shared) o.push(sharedCard(st.shared));
@@ -2064,13 +2098,17 @@ function viewPlan(){
       '<label class="fld">動ける終了<input type="time" id="s-dayEnd" value="'+toInput(st.settings.dayEnd)+'"></label>'+
       '<label class="fld">上映の間に最低（分）<input type="number" class="num" id="s-buffer" min="0" max="180" step="5" value="'+st.settings.buffer+'"></label>'+
     '</div>'+
+    planFilterHTML()+
     '</div>');
 
   /* 日付や時間を変えたら、その場で組み直す（ボタンを押さなくていい） */
   if(!st.plans||st.planFor!==st.planDate){ st.planFor=st.planDate; st.plans=makePlans(st.planDate); }
   if(st.plans){
     const r=st.plans;
-    if(!r.plans.length) o.push('<div class="warnbox">この条件で組める回がありませんでした。活動時間帯を広げるか、上映の間の余裕を短くしてみてください。</div>');
+    if(!r.plans.length) o.push('<div class="warnbox">この条件で組める回がありませんでした。'+
+      (((st.planN|0)||(st.planThs&&st.planThs.length))
+        ?'本数や映画館のしぼりこみをゆるめるか、':'')+
+      '活動時間帯を広げるか、上映の間の余裕を短くしてみてください。</div>');
     r.plans.forEach((p,i)=>o.push(planCard(p,i,r.window)));
     if(r.capped) o.push('<div class="note">候補が多いため探索を打ち切りました。表示しているのは見つかった中で最良の組み合わせです。</div>');
     if(r.misses.length) o.push('<div class="panel"><div class="eyebrow">入らなかった作品</div><div class="misses" style="margin-top:8px">'+
@@ -2821,6 +2859,16 @@ document.addEventListener("click",function(ev){
     st.tab=el.dataset.tab;
     if(el.dataset.m) st.filmMode=el.dataset.m;
     st.showAll=false; st.filmQuery=""; st.msg=null; toTop=true; render(); return;
+  }
+  if(act==="pn"){ st.planN=Number(el.dataset.n)||0; st.plans=null; render(); return; }
+  if(act==="pth"){
+    const id=el.dataset.id;
+    if(!id) st.planThs=[];
+    else{
+      const a=st.planThs||[];
+      st.planThs=a.indexOf(id)>=0?a.filter(function(x){ return x!==id; }):a.concat([id]);
+    }
+    st.plans=null; render(); return;
   }
   if(act==="pshare"){ const it=itemsFor(el.dataset.pi); if(it) sharePlanLink(it); return; }
   if(act==="pimg"){ const it=itemsFor(el.dataset.pi); if(it) sharePlanImage(it); return; }
