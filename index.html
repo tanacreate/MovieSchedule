@@ -105,7 +105,7 @@ a{color:var(--accent)}
 /* 日程の小さなカレンダー。上映データのある日だけ押せる */
 .daypick{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .daypick .now{font-weight:700;font-size:1.08rem}
-.cal{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;
+.cal{margin:10px auto 0;border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;
   background:var(--surface-2);max-width:340px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
   font-weight:600;font-size:.92rem;margin-bottom:8px}
@@ -267,7 +267,7 @@ span.poster::after{content:"NO\AIMAGE";white-space:pre}
 .times.none{display:block;font-size:.78rem;color:var(--fg-faint)}
 /* とてもせまい画面では3つずつ */
 @media (max-width:350px){ .tgrid{grid-template-columns:repeat(3,minmax(0,1fr))} }
-.sortbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0 1px}
+.sortbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0 14px}
 .sortbar .sk{font-size:.78rem;color:var(--fg-dim)}
 /* 件数は並び替えと同じ行の右はしに */
 .sortbar .hits{margin-left:auto;font-size:.8rem;color:var(--fg-faint);font-weight:500;white-space:nowrap}
@@ -1282,6 +1282,8 @@ function copyText(t){
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
   {d:"2026-12-03", items:[
+    "プランの「組み方」を、日程と同じカードにまとめた。設定が2枚に分かれていたのを1枚に",
+    "作品の並び替えと、その下の一覧が近すぎたので離した",
     "日程を、小さなカレンダーから選べるようにした。上映データのある日だけ押せる",
     "プランを本数（1本・2本・3本）と映画館でしぼれるようにした。「今日は1本だけ、この館で」が出せる",
     "組んだプランを、リンク・画像・カレンダーで持ち出せるようにした。リンクで送ると、相手がアプリを使っていなくてもそのまま読める",
@@ -2128,7 +2130,16 @@ function viewPlan(){
   if(!dates.length) return o.join("")+'<div class="empty">このエリアにはまだ上映データがありません。「映画館」タブで登録してください。</div>';
   if(!st.planDate||!dates.includes(st.planDate)) st.planDate=dates[0];
 
-  o.push('<div class="card"><div class="eyebrow">組み方</div>'+
+  /* 日程・組み方・時間・しぼりこみは、どれも「どう組むか」の設定なので1枚にまとめる */
+  o.push('<div class="card"><div class="eyebrow">日程</div>'+
+    '<div class="daypick">'+
+      '<span class="now">'+h(dateLabel(st.planDate))+'</span>'+
+      '<button class="btn sm" data-act="dateopen" aria-expanded="'+(!!st.dateOpen)+'">'+
+        (st.dateOpen?"閉じる":"日程を選ぶ")+'</button>'+
+    '</div>'+
+    (st.dateOpen?planCalHTML(dates):"")+
+    '<hr class="stub">'+
+    '<div class="eyebrow" style="margin-top:14px">組み方</div>'+
     '<div class="row gchips" style="margin-top:8px">'+
       '<button class="chip" data-act="pmode" data-m="random" aria-pressed="'+(st.planMode==="random")+'">くじ引き</button>'+
       '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる</button>'+
@@ -2138,15 +2149,7 @@ function viewPlan(){
       (st.planMode==="random"
         ?'その日やっている作品からくじ引きで選んで、続けてまわれる組み合わせにします。'
         :'星を付けた作品だけで組みます。'+(Object.keys(st.wish).length?'':'いまは星が1つもありません。'))+
-    '</p></div>');
-
-  o.push('<div class="card"><div class="eyebrow">日程</div>'+
-    '<div class="daypick">'+
-      '<span class="now">'+h(dateLabel(st.planDate))+'</span>'+
-      '<button class="btn sm" data-act="dateopen" aria-expanded="'+(!!st.dateOpen)+'">'+
-        (st.dateOpen?"閉じる":"日程を選ぶ")+'</button>'+
-    '</div>'+
-    (st.dateOpen?planCalHTML(dates):"")+
+    '</p>'+
     '<hr class="stub">'+
     '<div class="cfg" style="margin-top:12px">'+
       '<label class="fld">動ける開始<input type="time" id="s-dayStart" value="'+toInput(st.settings.dayStart)+'"></label>'+
