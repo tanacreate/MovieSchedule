@@ -102,6 +102,24 @@ a{color:var(--accent)}
   font-size:.86rem;min-width:6.4em}
 .shared .sh-b{font-weight:600}
 .shared .sh-th{font-size:.82rem;color:var(--fg-dim);font-weight:400}
+/* 日程の小さなカレンダー。上映データのある日だけ押せる */
+.daypick{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.daypick .now{font-weight:700;font-size:1.08rem}
+.cal{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;
+  background:var(--surface-2);max-width:340px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-weight:600;font-size:.92rem;margin-bottom:8px}
+.cal-nav{appearance:none;background:none;border:1px solid var(--line);border-radius:8px;
+  color:var(--fg);width:30px;height:30px;line-height:1;cursor:pointer}
+.cal-nav[disabled]{opacity:.3;cursor:default}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal-w{font-size:.72rem;color:var(--fg-dim);padding:2px 0}
+.cal-d{padding:7px 0;font-size:.86rem;font-variant-numeric:tabular-nums;border-radius:8px}
+span.cal-d{color:var(--fg-faint);opacity:.5}
+button.cal-d{appearance:none;font-weight:700;color:var(--fg);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line)}
+button.cal-d:hover{border-color:var(--accent);color:var(--accent)}
+button.cal-d.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 /* 幕のうしろは、すこし暗くする（どこを押しても閉じられる） */
 .menudim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;
   transition:opacity .25s;z-index:20}
@@ -493,7 +511,7 @@ const st={
   tab:"home", filmMode:"now", planDate:null, filmQuery:"", showAll:false,
   paste:"", parsed:null, plans:null, planFor:null, msg:null,
   editLinks:null,
-  shared:null, calOpen:null, planThs:[], planN:0,
+  shared:null, calOpen:null, planThs:[], planN:0, dateOpen:false, planMonth:"",
   filters:{ths:[],date:"",bands:[],len:"",unseen:false}, fdraft:null,
   filterOpen:false, addOpen:false, menuOpen:false, editLog:null, filmSort:"soon",
   dir:null, dirBuilt:"", thQuery:"", target:"", justAdded:null, prefPick:"",
@@ -1264,6 +1282,7 @@ function copyText(t){
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
   {d:"2026-12-03", items:[
+    "日程を、小さなカレンダーから選べるようにした。上映データのある日だけ押せる",
     "プランを本数（1本・2本・3本）と映画館でしぼれるようにした。「今日は1本だけ、この館で」が出せる",
     "組んだプランを、リンク・画像・カレンダーで持ち出せるようにした。リンクで送ると、相手がアプリを使っていなくてもそのまま読める",
     "カレンダーは .ics ファイルでまとめて入れるほか、Googleカレンダーに1本ずつ入れるリンクも出す",
@@ -2047,6 +2066,38 @@ function makePlans(d){
 }
 /* 「1本だけ、この館で観たい」のためのしぼりこみ。
    何も選ばなければ、これまでどおり入るだけ詰めた案が出る。     */
+/* 上映データがあるのは1週間ぶんなので、月は多くても2つ。
+   データのない日は押せないまま並べて、ある日が一目で分かるようにする。 */
+function planCalHTML(dates){
+  const have=new Set(dates);
+  const months=[...new Set(dates.map(function(d){ return d.slice(0,7); }))].sort();
+  let m=st.planMonth;
+  if(months.indexOf(m)<0) m=(st.planDate||dates[0]).slice(0,7);
+  if(months.indexOf(m)<0) m=months[0];
+  const at=months.indexOf(m);
+  const y=Number(m.slice(0,4)), mo=Number(m.slice(5,7));
+  const lead=new Date(y,mo-1,1).getDay();
+  const last=new Date(y,mo,0).getDate();
+  const cells=[];
+  for(let k=0;k<lead;k++) cells.push('<span class="cal-d"></span>');
+  for(let d=1;d<=last;d++){
+    const iso=y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    cells.push(have.has(iso)
+      ? '<button class="cal-d'+(iso===st.planDate?" on":"")+'" data-act="date" data-d="'+iso+
+        '" aria-pressed="'+(iso===st.planDate)+'">'+d+'</button>'
+      : '<span class="cal-d">'+d+'</span>');
+  }
+  return '<div class="cal">'+
+    '<div class="cal-head">'+
+      '<button class="cal-nav" data-act="pmonth" data-m="'+(months[at-1]||"")+'"'+
+        (at>0?"":" disabled")+' aria-label="前の月">‹</button>'+
+      '<span>'+y+'年'+mo+'月</span>'+
+      '<button class="cal-nav" data-act="pmonth" data-m="'+(months[at+1]||"")+'"'+
+        (at<months.length-1?"":" disabled")+' aria-label="次の月">›</button>'+
+    '</div>'+
+    '<div class="cal-grid">'+WD.map(function(w){ return '<span class="cal-w">'+w+'</span>'; }).join("")+
+      cells.join("")+'</div></div>';
+}
 function planFilterHTML(){
   const ths=groupTheaters();
   const on=new Set(st.planThs||[]);
@@ -2090,8 +2141,12 @@ function viewPlan(){
     '</p></div>');
 
   o.push('<div class="card"><div class="eyebrow">日程</div>'+
-    '<div class="datechips" style="margin-top:8px">'+dates.map(d=>
-      '<button class="chip" data-act="date" data-d="'+d+'" aria-pressed="'+(st.planDate===d)+'">'+dateLabel(d)+'</button>').join("")+'</div>'+
+    '<div class="daypick">'+
+      '<span class="now">'+h(dateLabel(st.planDate))+'</span>'+
+      '<button class="btn sm" data-act="dateopen" aria-expanded="'+(!!st.dateOpen)+'">'+
+        (st.dateOpen?"閉じる":"日程を選ぶ")+'</button>'+
+    '</div>'+
+    (st.dateOpen?planCalHTML(dates):"")+
     '<hr class="stub">'+
     '<div class="cfg" style="margin-top:12px">'+
       '<label class="fld">動ける開始<input type="time" id="s-dayStart" value="'+toInput(st.settings.dayStart)+'"></label>'+
@@ -2990,7 +3045,13 @@ document.addEventListener("click",function(ev){
   if(act==="wdel"){
     st.watched=st.watched.filter(x=>x.id!==el.dataset.id); save(); render(); return;
   }
-  if(act==="date"){ st.planDate=el.dataset.d; st.plans=null; render(); return; }
+  if(act==="dateopen"){
+    st.dateOpen=!st.dateOpen;
+    if(st.dateOpen) st.planMonth=(st.planDate||"").slice(0,7);
+    render(); return;
+  }
+  if(act==="pmonth"){ if(el.dataset.m) st.planMonth=el.dataset.m; render(); return; }
+  if(act==="date"){ st.planDate=el.dataset.d; st.dateOpen=false; st.plans=null; render(); return; }
   if(act==="plan"){ readPlanInputs(); st.planFor=st.planDate; st.plans=makePlans(st.planDate); save(); render(); return; }
   if(act==="setgroup"){
     st.activeGroup=el.dataset.id; st.plans=null; st.showAll=false; st.msg=null;
