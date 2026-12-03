@@ -102,6 +102,9 @@ a{color:var(--accent)}
   font-size:.86rem;min-width:6.4em}
 .shared .sh-b{font-weight:600}
 .shared .sh-th{font-size:.82rem;color:var(--fg-dim);font-weight:400}
+/* 気になるから作品を選ぶプルダウン */
+.pickrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pickrow select{flex:1;min-width:190px}
 /* 日程の小さなカレンダー。上映データのある日だけ押せる */
 .daypick{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .daypick .now{font-weight:700;font-size:1.08rem}
@@ -511,7 +514,7 @@ const st={
   tab:"home", filmMode:"now", planDate:null, filmQuery:"", showAll:false,
   paste:"", parsed:null, plans:null, planFor:null, msg:null,
   editLinks:null,
-  shared:null, calOpen:null, planThs:[], planN:0, dateOpen:false, planMonth:"",
+  shared:null, calOpen:null, planThs:[], planN:0, dateOpen:false, planMonth:"", planPick:[],
   filters:{ths:[],date:"",bands:[],len:"",unseen:false}, fdraft:null,
   filterOpen:false, addOpen:false, menuOpen:false, editLog:null, filmSort:"soon",
   dir:null, dirBuilt:"", thQuery:"", target:"", justAdded:null, prefPick:"",
@@ -1059,7 +1062,9 @@ function randomPool(date,n,salt){
 
 function buildPlans(date,pool){
   const [winS,winE]=dayWindow();
-  const want=k=>pool?pool.has(k):!!st.wish[k];
+  /* 気になるの中から選んでいるときは、その作品だけを使う */
+  const pick=new Set((pool?[]:(st.planPick||[])).filter(function(k){ return st.wish[k]; }));
+  const want=k=>pool?pool.has(k):(pick.size?pick.has(k):!!st.wish[k]);
   /* 「この館だけ」「何本だけ」のしぼりこみ。どちらも空なら、これまでどおり */
   const onlyTh=new Set(st.planThs||[]);
   const nWant=st.planN|0;
@@ -1119,7 +1124,7 @@ function buildPlans(date,pool){
   for(const p of sorted){ if(picked.length>=3) break; if(!picked.includes(p)) picked.push(p); }
 
   const inBest=new Set(picked.length?picked[0].items.map(s=>s.key):[]);
-  const misses=(pool?[...pool]:Object.keys(st.wish)).map(k=>{
+  const misses=(pool?[...pool]:(pick.size?[...pick]:Object.keys(st.wish))).map(k=>{
     const w={title:titleOf(k)};
     const c=catOf(k);
     const anyDay=groupShowings().some(s=>s.key===k&&s.date===date);
@@ -1282,6 +1287,7 @@ function copyText(t){
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
   {d:"2026-12-03", items:[
+    "プランで、気になるの中から作品をプルダウンで選べるようにした。選ばなければ、これまでどおり星を付けた全部で組む",
     "プランの「組み方」を、日程と同じカードにまとめた。設定が2枚に分かれていたのを1枚に",
     "作品の並び替えと、その下の一覧が近すぎたので離した",
     "日程を、小さなカレンダーから選べるようにした。上映データのある日だけ押せる",
@@ -2100,6 +2106,41 @@ function planCalHTML(dates){
     '<div class="cal-grid">'+WD.map(function(w){ return '<span class="cal-w">'+w+'</span>'; }).join("")+
       cells.join("")+'</div></div>';
 }
+/* 気になるの中から、この組み合わせに入れる作品を選ぶ。
+   ひとつも選ばなければ、これまでどおり星を付けた全部で組む。 */
+function planPicked(){
+  return (st.planPick||[]).filter(function(k){ return st.wish[k]; });
+}
+function planPickHTML(date){
+  const keys=Object.keys(st.wish);
+  if(!keys.length) return "";
+  const onDay=new Set(groupShowings().filter(function(s){ return s.date===date; })
+    .map(function(s){ return s.key; }));
+  const picked=planPicked();
+  const rest=keys.filter(function(k){ return picked.indexOf(k)<0; })
+    .sort(function(a,b){
+      const d=(onDay.has(b)?1:0)-(onDay.has(a)?1:0);
+      return d||String(titleOf(a)).localeCompare(String(titleOf(b)),"ja");
+    });
+  return '<div class="pickrow">'+
+      '<select id="planpick" aria-label="気になるから作品を選ぶ">'+
+        '<option value="">気になるから選ぶ…（'+
+          (picked.length?"残り"+rest.length:keys.length)+'本）</option>'+
+        rest.map(function(k){
+          return '<option value="'+h(k)+'"'+(onDay.has(k)?"":" disabled")+'>'+
+            h(titleOf(k))+(onDay.has(k)?"":"（この日は上映なし）")+'</option>';
+        }).join("")+
+      '</select>'+
+      (picked.length?'<button class="btn sm ghost" data-act="pickclear">えらび直す</button>':'')+
+    '</div>'+
+    (picked.length
+      ? '<div class="row gchips" style="margin-top:8px">'+picked.map(function(k){
+          return '<button class="chip" aria-pressed="true" data-act="pickdel" data-k="'+h(k)+
+            '" title="はずす">'+h(titleOf(k))+(onDay.has(k)?"":"（この日なし）")+' ✕</button>';
+        }).join("")+'</div>'+
+        '<p class="note" style="margin-top:8px">選んだ'+picked.length+'本だけで組みます。</p>'
+      : '');
+}
 function planFilterHTML(){
   const ths=groupTheaters();
   const on=new Set(st.planThs||[]);
@@ -2145,11 +2186,14 @@ function viewPlan(){
       '<button class="chip" data-act="pmode" data-m="wish" aria-pressed="'+(st.planMode!=="random")+'">気になる</button>'+
       (st.planMode==="random"?'<button class="btn sm ghost" data-act="reroll">引き直す</button>':'')+
     '</div>'+
-    '<p class="note" style="margin-top:8px">'+
-      (st.planMode==="random"
-        ?'その日やっている作品からくじ引きで選んで、続けてまわれる組み合わせにします。'
-        :'星を付けた作品だけで組みます。'+(Object.keys(st.wish).length?'':'いまは星が1つもありません。'))+
-    '</p>'+
+    /* 下で作品を選んでいるときは、こちらの説明と食い違うので出さない */
+    (st.planMode==="random"
+      ? '<p class="note" style="margin-top:8px">その日やっている作品からくじ引きで選んで、'+
+        '続けてまわれる組み合わせにします。</p>'
+      : (planPicked().length?''
+          :'<p class="note" style="margin-top:8px">星を付けた作品だけで組みます。'+
+            (Object.keys(st.wish).length?'':'いまは星が1つもありません。')+'</p>'))+
+    (st.planMode==="random"?"":planPickHTML(st.planDate))+
     '<hr class="stub">'+
     '<div class="cfg" style="margin-top:12px">'+
       '<label class="fld">動ける開始<input type="time" id="s-dayStart" value="'+toInput(st.settings.dayStart)+'"></label>'+
@@ -2918,6 +2962,11 @@ document.addEventListener("click",function(ev){
     if(el.dataset.m) st.filmMode=el.dataset.m;
     st.showAll=false; st.filmQuery=""; st.msg=null; toTop=true; render(); return;
   }
+  if(act==="pickdel"){
+    st.planPick=(st.planPick||[]).filter(function(x){ return x!==el.dataset.k; });
+    st.plans=null; render(); return;
+  }
+  if(act==="pickclear"){ st.planPick=[]; st.plans=null; render(); return; }
   if(act==="pn"){ st.planN=Number(el.dataset.n)||0; st.plans=null; render(); return; }
   if(act==="pth"){
     const id=el.dataset.id;
@@ -3136,6 +3185,11 @@ document.addEventListener("change",function(ev){
   if(t.id==="grp"){ st.activeGroup=t.value; st.plans=null; st.showAll=false; save(); render(); return; }
   if(t.id==="prefsel"){ st.prefPick=t.value; st.thQuery=""; render(); return; }
   if(t.id==="notesel"){ st.noteIdx=+t.value||0; render(); return; }
+  if(t.id==="planpick"){
+    const k=t.value; t.value="";
+    if(k&&(st.planPick||[]).indexOf(k)<0){ st.planPick=(st.planPick||[]).concat([k]); st.plans=null; }
+    render(); return;
+  }
   if(t.dataset.act==="prio"){ const k=t.dataset.key;
     if(st.wish[k]){ st.wish[k].priority=+t.value; st.plans=null; save(); render(); } return; }
   if(t.dataset.act==="setsite"||t.dataset.act==="seteiga"){
