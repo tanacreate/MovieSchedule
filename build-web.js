@@ -3,9 +3,27 @@
 const fs = require("fs");
 const path = require("path");
 const src = process.argv[2] || path.join(__dirname, "app.html");
+const SITE = "https://tanacreate.github.io/MovieSchedule/";
+const DESC = "関西・首都圏244館の上映スケジュールから、見たい映画と、今日ハシゴできる組み合わせを見つけるアプリ。" +
+  "よく行く映画館を選ぶだけ。登録なし・無料。";
+
 // ホーム画面に置いたときのアイコン。iPhone は apple-touch-icon の PNG しか見ない。
+// og: は LINE や X にリンクを貼ったときに出るカード。画像は丸ごとの URL でないと出ない。
 const head = '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+  '<meta name="description" content="' + DESC + '">' +
+  '<meta property="og:type" content="website">' +
+  '<meta property="og:site_name" content="MyCinemaMenu">' +
+  '<meta property="og:title" content="MyCinemaMenu｜見たい映画を手軽に見つける">' +
+  '<meta property="og:description" content="' + DESC + '">' +
+  '<meta property="og:url" content="' + SITE + '">' +
+  '<meta property="og:image" content="' + SITE + 'ogp.png">' +
+  '<meta property="og:image:width" content="1200">' +
+  '<meta property="og:image:height" content="630">' +
+  '<meta property="og:image:alt" content="MyCinemaMenu — 見たい映画を手軽に見つける">' +
+  '<meta property="og:locale" content="ja_JP">' +
+  '<meta name="twitter:card" content="summary_large_image">' +
+  '<link rel="canonical" href="' + SITE + '">' +
   '<link rel="icon" href="icon.svg" type="image/svg+xml">' +
   '<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">' +
   '<link rel="apple-touch-icon" href="icon-180.png">' +
