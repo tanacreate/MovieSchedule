@@ -52,7 +52,14 @@ a{color:var(--accent)}
 /* 題字は真ん中。右はメニュー（エリアと、ふだん使わないタブはこの中） */
 .brand{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
 .brand h1{grid-column:2}
-.brand .menubtn{grid-column:3;justify-self:end}
+.brand .brandact{grid-column:3;justify-self:end;display:flex;align-items:center}
+/* 題字の右に並ぶ小さなボタン（いまはリンクのコピーだけ） */
+.iconbtn{appearance:none;background:none;border:0;padding:0;width:40px;height:44px;cursor:pointer;
+  display:grid;place-items:center;color:var(--fg-dim);border-radius:9px;touch-action:manipulation;
+  transition:color .15s,background .15s}
+.iconbtn:hover{color:var(--accent);background:var(--surface-2)}
+.iconbtn.done{color:var(--accent)}
+.iconbtn svg{width:21px;height:21px;display:block}
 /* 枠のない三本線。開いているあいだは✕に変わる */
 .menubtn{appearance:none;background:none;border:0;padding:0;width:44px;height:44px;cursor:pointer;
   display:grid;place-items:center;color:var(--fg);touch-action:manipulation}
@@ -452,7 +459,10 @@ details.addbox>summary::before{content:"＋ ";color:var(--accent)}
 <div class="topbar"><div class="topbar-in">
   <div class="brand">
     <h1>MyCinemaMenu</h1>
-    <button class="menubtn" id="menubtn" aria-label="メニュー" aria-expanded="false"><span class="bars"></span></button>
+    <div class="brandact">
+      <button class="iconbtn" id="sharebtn" aria-label="このアプリのリンクをコピー" title="リンクをコピー"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+      <button class="menubtn" id="menubtn" aria-label="メニュー" aria-expanded="false"><span class="bars"></span></button>
+    </div>
   </div>
   <div class="tabs" id="tabsbar"><div class="tabrow" role="tablist" id="tabs"></div><span class="tabink still" id="tabink"></span></div>
 </div>
@@ -1294,9 +1304,23 @@ function copyText(t){
   });
 }
 
+/* 題字の右のリンクマーク。このアプリを人に渡せるようにURLをコピーする。
+   Claude版のURLは中からは分からないので、どちらで開いていてもWeb版を渡す。
+   こちらは誰でもそのまま開けるし、LINEでも外のブラウザで開く印が付く。   */
+function copyShareLink(btn){
+  copyText(SHARE_URL).then(function(){
+    st.msg="リンクをコピーしました（"+WEB_URL.replace(/^https?:\/\//,"").replace(/\/+$/,"")+"）。そのまま貼って送れます。";
+    if(btn){ btn.classList.add("done"); setTimeout(function(){ btn.classList.remove("done"); },1200); }
+    paintToast();
+  },function(){ st.msg="コピーできませんでした。"; paintToast(); });
+}
+
 /* ---------------------------------------------------------- パッチノート
    新しいものが上。ここに足すと、そのままタブに出る。                   */
 const NOTES=[
+  {d:"2026-12-04", items:[
+    "題字の右、☰のとなりにリンクマークを足した。押すとこのアプリのURLをコピーするので、そのまま人に送れる。Claude版で押してもWeb版のURLを渡す（誰でもそのまま開けるため）"
+  ]},
   {d:"2026-12-03", items:[
     "プランの「映画館でしぼる」も、気になると同じプルダウンにした。館が多いとボタンが何行にもなっていたため。その日に上映のある館が上に出る",
     "ユナイテッド・シネマとシネプレックスの19館は、劇場の公式サイトから上映時刻を取るようにした。全部の回に本当の終了時刻が入るので「終了は推定」が出なくなり、取れる日数も8日に増えた",
@@ -2993,6 +3017,8 @@ document.addEventListener("error",function(ev){
 
 /* -------------------------------------------------------------- events */
 document.addEventListener("click",function(ev){
+  const sb=ev.target.closest("#sharebtn");
+  if(sb){ copyShareLink(sb); return; }
   const mb=ev.target.closest("#menubtn");
   if(mb){ st.menuOpen=!st.menuOpen; renderChrome(); return; }
   const mt=ev.target.closest("button.mtab[data-tab]");
